@@ -1,0 +1,179 @@
+<div class="shipments-container">
+  <!-- Cabecera de la Página -->
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Gestión y Despacho de Paquetería</h2>
+      <p class="page-subtitle">Panel de operaciones y control de encomiendas activas</p>
+    </div>
+    <div class="user-chip">
+      <span class="user-indicator"></span>
+      <span>{{ idTokenClaims?.preferred_username || 'Operador en Línea' }}</span>
+    </div>
+  </header>
+
+  <!-- Notificación de Errores -->
+  <div *ngIf="errorMessage" class="error-banner">
+    <div class="error-icon">⚠️</div>
+    <div class="error-text">
+      <strong>Aviso de Operación:</strong>
+      <span>{{ errorMessage }}</span>
+    </div>
+  </div>
+
+  <!-- Formulario de Registro de Encomiendas -->
+  <section class="form-card">
+    <div class="form-header">
+      <span class="form-badge">Ingreso a Bodega</span>
+      <h3 class="form-title">Registrar Nueva Encomienda</h3>
+    </div>
+    <div class="form-row">
+      <div class="input-wrapper">
+        <input 
+          type="text" 
+          [(ngModel)]="newDescription" 
+          placeholder="Detalle de la encomienda y destino (ej: Valparaíso Centro - Encomienda #402)..." 
+          class="custom-input"
+          (keyup.enter)="createShipment()"
+        />
+      </div>
+      <button 
+        (click)="createShipment()" 
+        [disabled]="isSubmitting || !newDescription.trim()"
+        class="btn-submit">
+        <span>{{ isSubmitting ? 'Guardando...' : '+ Ingresar Encomienda' }}</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Barra de Filtros Operativos y Buscador en Vivo -->
+  <div class="table-toolbar">
+    <div class="filter-pills">
+      <button 
+        [class.active]="currentFilter === 'TODOS'" 
+        (click)="setFilter('TODOS')" 
+        class="pill-btn">
+        Todos ({{ shipmentsData.length }})
+      </button>
+      <button 
+        [class.active]="currentFilter === 'CREADO'" 
+        (click)="setFilter('CREADO')" 
+        class="pill-btn">
+        En Bodega
+      </button>
+      <button 
+        [class.active]="currentFilter === 'EN_TRANSITO'" 
+        (click)="setFilter('EN_TRANSITO')" 
+        class="pill-btn transit">
+        En Tránsito
+      </button>
+      <button 
+        [class.active]="currentFilter === 'ENTREGADO'" 
+        (click)="setFilter('ENTREGADO')" 
+        class="pill-btn delivered">
+        Entregados
+      </button>
+    </div>
+
+    <div class="search-toolbar">
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        placeholder="Filtrar por Tracking, detalle o remitente..." 
+        class="table-search-input"
+      />
+      <button *ngIf="searchTerm || currentFilter !== 'TODOS'" (click)="clearFilters()" class="btn-clear">
+        Limpiar Filtros
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla de Datos -->
+  <div class="table-wrapper">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th style="width: 60px;">ID</th>
+          <th style="width: 150px;">Tracking Code</th>
+          <th>Detalle de Encomienda</th>
+          <th style="width: 140px;">Estado</th>
+          <th>Remitente</th>
+          <th style="width: 180px; text-align: center;">Acciones Operativas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of filteredShipments">
+          <td class="id-cell">#{{ item.id }}</td>
+          <td>
+            <span class="tracking-tag">{{ item.trackingCode }}</span>
+          </td>
+          <td class="desc-cell">{{ item.description }}</td>
+          <td>
+            <span class="status-badge" [ngClass]="item.status">
+              {{ item.status }}
+            </span>
+          </td>
+          <td class="sender-cell">
+            {{ item.senderEmail }}
+          </td>
+          <td class="actions-cell">
+            <!-- CREADO: Despachar -->
+            <button 
+              *ngIf="item.status === 'CREADO'"
+              (click)="openStatusModal(item.id, 'EN_TRANSITO')" 
+              class="btn-action btn-dispatch">
+              Despachar
+            </button>
+
+            <!-- EN_TRANSITO: Entregar o Revertir -->
+            <div *ngIf="item.status === 'EN_TRANSITO'" class="btn-group">
+              <button 
+                (click)="openStatusModal(item.id, 'ENTREGADO')" 
+                class="btn-action btn-deliver">
+                Entregar
+              </button>
+              <button 
+                (click)="openStatusModal(item.id, 'CREADO')" 
+                title="Regresar a bodega por equivocación"
+                class="btn-action btn-revert">
+                Revertir
+              </button>
+            </div>
+
+            <!-- ENTREGADO: Inmutable -->
+            <span *ngIf="item.status === 'ENTREGADO'" class="completed-label">
+              ✓ Concluido
+            </span>
+          </td>
+        </tr>
+
+        <tr *ngIf="filteredShipments.length === 0">
+          <td colspan="6" class="empty-cell">
+            <div class="empty-state">
+              <p>No se encontraron encomiendas con los criterios seleccionados.</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal Operativo -->
+  <div *ngIf="isModalOpen" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">{{ pendingAction?.title }}</h3>
+      </div>
+      <p class="modal-body">{{ pendingAction?.message }}</p>
+      <div class="modal-footer">
+        <button (click)="closeModal()" class="btn-modal-cancel">Cancelar</button>
+        <button 
+          (click)="confirmStatusChange()" 
+          [style.background]="pendingAction?.confirmBtnColor"
+          [style.color]="pendingAction?.status === 'EN_TRANSITO' ? '#000' : '#fff'"
+          class="btn-modal-confirm">
+          {{ pendingAction?.confirmBtnText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

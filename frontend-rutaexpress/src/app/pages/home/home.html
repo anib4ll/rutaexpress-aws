@@ -1,0 +1,67 @@
+<div class="home-wrapper">
+  <!-- Banner Operativo con Buscador Rápido -->
+  <section class="hero-section">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <span class="hero-badge">Centro de Operaciones Logísticas</span>
+      <h1 class="hero-title">Control de Flota y Gestión de Envíos</h1>
+      <p class="hero-subtitle">
+        Búsqueda rápida por código de tracking, monitoreo de encomiendas en tránsito y administración del flujo de despacho en bodega.
+      </p>
+
+      <!-- Buscador por Tracking -->
+      <div class="tracking-search-box">
+        <input 
+          type="text" 
+          [(ngModel)]="trackingInput"
+          placeholder="Buscar por Tracking Code (ej: RTX-EE54BCDC)..."
+          (keyup.enter)="searchShipment()"
+        />
+        <button (click)="searchShipment()" class="btn-track">Buscar Encomienda</button>
+      </div>
+      <span *ngIf="searchNotice" class="search-alert">{{ searchNotice }}</span>
+    </div>
+  </section>
+
+  <!-- Módulos de Acceso Operativo Directo (Filtran la tabla directamente) -->
+  <section class="functional-grid">
+    <!-- En Bodega -->
+    <article class="service-card" (click)="filterByStatus('CREADO')">
+      <div class="card-img-wrap">
+        <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80" alt="Almacén de carga" />
+        <span class="service-tag created">Bodega Central</span>
+      </div>
+      <div class="card-content">
+        <h3>Envíos por Despachar</h3>
+        <p>Encomiendas recepcionadas en bodega central a la espera de ser asignadas a un móvil de transporte.</p>
+        <span class="card-action-link">Ver paquetes en bodega →</span>
+      </div>
+    </article>
+
+    <!-- En Ruta -->
+    <article class="service-card" (click)="filterByStatus('EN_TRANSITO')">
+      <div class="card-img-wrap">
+        <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80" alt="Flota en reparto" />
+        <span class="service-tag transit">Rutas Activas</span>
+      </div>
+      <div class="card-content">
+        <h3>Flota en Tránsito</h3>
+        <p>Unidades de transporte activas en distribución regional. Control de ruta y reporte de entregas.</p>
+        <span class="card-action-link transit-link">Ver envíos en ruta →</span>
+      </div>
+    </article>
+
+    <!-- Entregados / Historial -->
+    <article class="service-card" (click)="filterByStatus('ENTREGADO')">
+      <div class="card-img-wrap">
+        <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80" alt="Control de entregas" />
+        <span class="service-tag delivered">Cerrados</span>
+      </div>
+      <div class="card-content">
+        <h3>Historial de Entregas</h3>
+        <p>Registro consolidado de pedidos con entrega finalizada y certificada en destino.</p>
+        <span class="card-action-link delivered-link">Ver entregas completadas →</span>
+      </div>
+    </article>
+  </section>
+</div>

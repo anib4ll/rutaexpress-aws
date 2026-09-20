@@ -1,0 +1,23 @@
+server:
+  port: ${SERVER_PORT:8080}
+  max-http-request-header-size: 64KB
+
+spring:
+  application:
+    name: ms-rutaexpress-bff
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://login.microsoftonline.com/d9ab0be1-7766-4967-8d06-2314dcb17071/v2.0
+          audiences:
+            - api://d7a86866-e36e-4142-91cc-aba754562988
+            - d7a86866-e36e-4142-91cc-aba754562988
+
+logging:
+  level:
+    org.springframework.security: ${SECURITY_LOG_LEVEL:INFO}
+
+services:
+  shipments:
+    base-url: ${SHIPMENTS_BASE_URL:http://localhost:8081}

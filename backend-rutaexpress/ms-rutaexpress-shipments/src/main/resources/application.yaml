@@ -1,0 +1,41 @@
+server:
+  port: ${SERVER_PORT:8081}
+  max-http-request-header-size: 64KB
+
+spring:
+  application:
+    name: ms-rutaexpress-shipments
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rutaexpress}
+    username: ${DB_USERNAME:rutaexpress}
+    password: ${DB_PASSWORD:rutaexpress_local}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      auto-commit: true
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 20
+          fetch_size: 20
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://login.microsoftonline.com/d9ab0be1-7766-4967-8d06-2314dcb17071/v2.0
+          audiences:
+            - api://d7a86866-e36e-4142-91cc-aba754562988
+            - d7a86866-e36e-4142-91cc-aba754562988
+
+logging:
+  level:
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG

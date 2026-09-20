@@ -1,0 +1,27 @@
+# Variables y secretos
+.env
+**/.env
+!.env.example
+**/.env.example
+
+# Angular y Node
+**/node_modules/
+**/.angular/
+**/dist/
+
+# Java y Maven
+**/target/
+**/*.log
+
+# Editores
+**/.vscode/
+**/.idea/
+*.iml
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Claves de AWS
+*.pem
+*.ppk

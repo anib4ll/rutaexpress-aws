@@ -1,0 +1,43 @@
+<header class="main-navbar">
+  <div class="nav-container">
+    <div class="brand-group">
+      <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1" y="3" width="15" height="13"></rect>
+        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+      </svg>
+      <a routerLink="/" class="brand-title">Ruta<span>Express</span></a>
+    </div>
+
+    <nav class="nav-links">
+      <a 
+        routerLink="/" 
+        routerLinkActive="active-link" 
+        [routerLinkActiveOptions]="{ exact: true }" 
+        class="nav-item">
+        Inicio
+      </a>
+      <a 
+        routerLink="/shipments" 
+        routerLinkActive="active-link" 
+        class="nav-item">
+        Gestión de Envíos
+      </a>
+    </nav>
+
+    <div class="user-session">
+      <div class="user-pill" *ngIf="userName">
+        <span class="online-dot"></span>
+        <span class="user-name">{{ userName }}</span>
+      </div>
+      <button (click)="logout()" class="btn-logout">
+        Cerrar Sesión
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page-viewport">
+  <router-outlet></router-outlet>
+</main>
