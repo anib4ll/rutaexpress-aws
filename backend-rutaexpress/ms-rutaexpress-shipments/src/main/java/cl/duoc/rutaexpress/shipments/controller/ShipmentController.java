@@ -1,92 +1,126 @@
-package cl.duoc.rutaexpress.bff.controller;
+package cl.duoc.rutaexpress.shipments.controller;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+import cl.duoc.rutaexpress.shipments.dto.CreateShipmentRequest;
+import cl.duoc.rutaexpress.shipments.model.Shipment;
+import cl.duoc.rutaexpress.shipments.repository.ShipmentRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClient;
 
-import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/shipments")
 public class ShipmentController {
 
-    private final RestClient restClient;
+    private final ShipmentRepository shipmentRepository;
 
-    public ShipmentController(
-            @Value("${services.shipments.base-url}") String shipmentsBaseUrl) {
-
-        SimpleClientHttpRequestFactory requestFactory =
-                new SimpleClientHttpRequestFactory();
-
-        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
-        requestFactory.setReadTimeout(Duration.ofSeconds(10));
-
-        this.restClient = RestClient.builder()
-                .baseUrl(shipmentsBaseUrl + "/api/shipments")
-                .requestFactory(requestFactory)
-                .build();
+    public ShipmentController(ShipmentRepository shipmentRepository) {
+        this.shipmentRepository = shipmentRepository;
     }
 
     @GetMapping
-    public ResponseEntity<String> getShipments(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Shipment>> getAllShipments() {
+        return ResponseEntity.ok(shipmentRepository.findAll());
+    }
 
-        ResponseEntity<String> upstream = restClient.get()
-                .header(HttpHeaders.AUTHORIZATION, authHeader)
-                .retrieve()
-                .toEntity(String.class);
-
-        return cleanResponse(upstream);
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Shipment> getShipmentById(@PathVariable Long id) {
+        return shipmentRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<String> createShipment(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
-            @RequestBody String shipmentPayload) {
+    @Transactional
+    public ResponseEntity<Shipment> createShipment(
+            @RequestBody CreateShipmentRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        ResponseEntity<String> upstream = restClient.post()
-                .header(HttpHeaders.AUTHORIZATION, authHeader)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(shipmentPayload)
-                .retrieve()
-                .toEntity(String.class);
+        String userEmail = "usuario@rutaexpress.cl";
 
-        return cleanResponse(upstream);
+        if (jwt != null) {
+            String preferredUsername =
+                    jwt.getClaimAsString("preferred_username");
+
+            if (preferredUsername != null &&
+                    !preferredUsername.isBlank()) {
+                userEmail = preferredUsername;
+            }
+        }
+
+        String tracking =
+                request.trackingCode() != null &&
+                !request.trackingCode().isBlank()
+                        ? request.trackingCode()
+                        : "RTX-" + UUID.randomUUID()
+                                .toString()
+                                .substring(0, 8)
+                                .toUpperCase();
+
+        String address =
+                request.recipientAddress() != null &&
+                !request.recipientAddress().isBlank()
+                        ? request.recipientAddress()
+                        : "Direccion no especificada";
+
+        String description =
+                request.description() != null &&
+                !request.description().isBlank()
+                        ? request.description()
+                        : "Sin descripcion";
+
+        Shipment shipment = new Shipment(
+                tracking,
+                description,
+                userEmail,
+                address
+        );
+
+        if (request.status() != null &&
+                !request.status().isBlank()) {
+            shipment.setStatus(request.status().toUpperCase());
+        }
+
+        Shipment saved = shipmentRepository.save(shipment);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(saved);
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<String> updateStatus(
+    @Transactional
+    public ResponseEntity<?> updateShipmentStatus(
             @PathVariable Long id,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
-            @RequestBody String statusPayload) {
+            @RequestBody Map<String, String> body) {
 
-        ResponseEntity<String> upstream = restClient.patch()
-                .uri("/{id}/status", id)
-                .header(HttpHeaders.AUTHORIZATION, authHeader)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(statusPayload)
-                .retrieve()
-                .toEntity(String.class);
+        String newStatus = body.get("status");
 
-        return cleanResponse(upstream);
-    }
-
-    private ResponseEntity<String> cleanResponse(
-            ResponseEntity<String> upstream) {
-
-        ResponseEntity.BodyBuilder response =
-                ResponseEntity.status(upstream.getStatusCode());
-
-        MediaType contentType = upstream.getHeaders().getContentType();
-
-        if (contentType != null) {
-            response.contentType(contentType);
+        if (newStatus == null || newStatus.isBlank()) {
+            return ResponseEntity.badRequest().body(
+                    Map.of(
+                            "error",
+                            "El campo 'status' es obligatorio."
+                    )
+            );
         }
 
-        return response.body(upstream.getBody());
+        return shipmentRepository.findById(id)
+                .map(shipment -> {
+                    shipment.setStatus(newStatus.toUpperCase());
+                    Shipment updated =
+                            shipmentRepository.save(shipment);
+
+                    return ResponseEntity.ok(updated);
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 }

@@ -56,7 +56,8 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(List.of(
             "http://localhost:4200",
             "http://127.0.0.1:4200",
-            "https://*.cloudfront.net"
+            "https://*.cloudfront.net",
+            "https://13-223-254-204.sslip.io"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));
