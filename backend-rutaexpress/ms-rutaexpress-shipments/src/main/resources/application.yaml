@@ -26,6 +26,13 @@ spring:
         jdbc:
           batch_size: 20
           fetch_size: 20
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:rutaexpress}
+    password: ${RABBITMQ_PASSWORD:rutaexpress_local}
+    publisher-confirm-type: correlated
+    publisher-returns: true
   security:
     oauth2:
       resourceserver:

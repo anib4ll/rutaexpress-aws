@@ -2,6 +2,7 @@ package cl.duoc.rutaexpress.shipments.controller;
 
 import cl.duoc.rutaexpress.shipments.dto.CreateShipmentRequest;
 import cl.duoc.rutaexpress.shipments.model.Shipment;
+import cl.duoc.rutaexpress.shipments.messaging.ShipmentEventPublisher;
 import cl.duoc.rutaexpress.shipments.repository.ShipmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +20,13 @@ import java.util.UUID;
 public class ShipmentController {
 
     private final ShipmentRepository shipmentRepository;
+    private final ShipmentEventPublisher eventPublisher;
 
-    public ShipmentController(ShipmentRepository shipmentRepository) {
+    public ShipmentController(
+            ShipmentRepository shipmentRepository,
+            ShipmentEventPublisher eventPublisher) {
         this.shipmentRepository = shipmentRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @GetMapping
@@ -90,6 +95,7 @@ public class ShipmentController {
         }
 
         Shipment saved = shipmentRepository.save(shipment);
+        eventPublisher.publishCreated(saved);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -115,9 +121,11 @@ public class ShipmentController {
 
         return shipmentRepository.findById(id)
                 .map(shipment -> {
+                    String previousStatus = shipment.getStatus();
                     shipment.setStatus(newStatus.toUpperCase());
                     Shipment updated =
                             shipmentRepository.save(shipment);
+                    eventPublisher.publishStatusChanged(updated, previousStatus);
 
                     return ResponseEntity.ok(updated);
                 })

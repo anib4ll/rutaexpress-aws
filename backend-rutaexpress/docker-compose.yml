@@ -15,6 +15,23 @@ services:
       retries: 10
     networks: [rutaexpress]
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rutaexpress}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Configura RABBITMQ_PASSWORD en el archivo .env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [rutaexpress]
+
   shipments:
     build: ./ms-rutaexpress-shipments
     restart: unless-stopped
@@ -22,9 +39,29 @@ services:
       DB_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-rutaexpress}
       DB_USERNAME: ${POSTGRES_USER:-rutaexpress}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx320m
     depends_on:
       database:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [rutaexpress]
+
+  notifications:
+    build: ./ms-rutaexpress-notifications
+    restart: unless-stopped
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      JAVA_TOOL_OPTIONS: -Xms96m -Xmx192m
+    depends_on:
+      rabbitmq:
         condition: service_healthy
     networks: [rutaexpress]
 
@@ -50,6 +87,7 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
 
 networks:
   rutaexpress:

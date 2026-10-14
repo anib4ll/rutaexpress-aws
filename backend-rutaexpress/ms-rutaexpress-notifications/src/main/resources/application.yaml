@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: ms-rutaexpress-notifications
+  main:
+    web-application-type: none
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:rutaexpress}
+    password: ${RABBITMQ_PASSWORD:rutaexpress_local}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+
+logging:
+  level:
+    cl.duoc.rutaexpress.notifications: INFO
