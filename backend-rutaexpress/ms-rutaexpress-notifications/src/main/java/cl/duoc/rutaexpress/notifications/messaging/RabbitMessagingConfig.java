@@ -12,6 +12,7 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.retry.support.RetryTemplate;
 
 import java.util.Map;
 
@@ -25,7 +26,31 @@ public class RabbitMessagingConfig {
 
     @Bean
     Queue notificationsQueue() {
-        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_QUEUE).build();
+        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_QUEUE)
+                .deadLetterExchange(RabbitTopology.SHIPMENTS_DLX)
+                .deadLetterRoutingKey(RabbitTopology.NOTIFICATIONS_DEAD_KEY)
+                .build();
+    }
+
+    @Bean
+    DirectExchange shipmentsDeadLetterExchange() {
+        return new DirectExchange(RabbitTopology.SHIPMENTS_DLX, true, false);
+    }
+
+    @Bean
+    Queue notificationsDeadLetterQueue() {
+        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_DLQ)
+                .ttl(RabbitTopology.DLQ_TTL_MILLISECONDS)
+                .build();
+    }
+
+    @Bean
+    Binding notificationsDeadLetterBinding(
+            Queue notificationsDeadLetterQueue,
+            DirectExchange shipmentsDeadLetterExchange) {
+        return BindingBuilder.bind(notificationsDeadLetterQueue)
+                .to(shipmentsDeadLetterExchange)
+                .with(RabbitTopology.NOTIFICATIONS_DEAD_KEY);
     }
 
     @Bean
@@ -63,5 +88,13 @@ public class RabbitMessagingConfig {
         factory.setPrefetchCount(1);
         factory.setAcknowledgeMode(org.springframework.amqp.core.AcknowledgeMode.MANUAL);
         return factory;
+    }
+
+    @Bean
+    RetryTemplate notificationRetryTemplate() {
+        return RetryTemplate.builder()
+                .maxAttempts(3)
+                .exponentialBackoff(1000, 2.0, 4000)
+                .build();
     }
 }

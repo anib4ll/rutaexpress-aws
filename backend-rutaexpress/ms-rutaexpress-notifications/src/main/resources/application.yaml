@@ -16,3 +16,7 @@ spring:
 logging:
   level:
     cl.duoc.rutaexpress.notifications: INFO
+
+rutaexpress:
+  notifications:
+    simulate-failure: ${NOTIFICATIONS_SIMULATE_FAILURE:false}

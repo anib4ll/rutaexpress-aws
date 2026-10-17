@@ -23,7 +23,31 @@ public class RabbitMessagingConfig {
 
     @Bean
     Queue notificationsQueue() {
-        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_QUEUE).build();
+        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_QUEUE)
+                .deadLetterExchange(RabbitTopology.SHIPMENTS_DLX)
+                .deadLetterRoutingKey(RabbitTopology.NOTIFICATIONS_DEAD_KEY)
+                .build();
+    }
+
+    @Bean
+    DirectExchange shipmentsDeadLetterExchange() {
+        return new DirectExchange(RabbitTopology.SHIPMENTS_DLX, true, false);
+    }
+
+    @Bean
+    Queue notificationsDeadLetterQueue() {
+        return QueueBuilder.durable(RabbitTopology.NOTIFICATIONS_DLQ)
+                .ttl(RabbitTopology.DLQ_TTL_MILLISECONDS)
+                .build();
+    }
+
+    @Bean
+    Binding notificationsDeadLetterBinding(
+            Queue notificationsDeadLetterQueue,
+            DirectExchange shipmentsDeadLetterExchange) {
+        return BindingBuilder.bind(notificationsDeadLetterQueue)
+                .to(shipmentsDeadLetterExchange)
+                .with(RabbitTopology.NOTIFICATIONS_DEAD_KEY);
     }
 
     @Bean

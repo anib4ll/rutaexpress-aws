@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,6 +15,15 @@ import java.io.IOException;
 public class ShipmentEventConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(ShipmentEventConsumer.class);
+    private final RetryTemplate retryTemplate;
+    private final boolean simulateFailure;
+
+    public ShipmentEventConsumer(
+            RetryTemplate notificationRetryTemplate,
+            @Value("${rutaexpress.notifications.simulate-failure:false}") boolean simulateFailure) {
+        this.retryTemplate = notificationRetryTemplate;
+        this.simulateFailure = simulateFailure;
+    }
 
     @RabbitListener(
             queues = RabbitTopology.NOTIFICATIONS_QUEUE,
@@ -20,13 +31,47 @@ public class ShipmentEventConsumer {
     public void consume(ShipmentEvent event, Message message, Channel channel) throws IOException {
         long deliveryTag = message.getMessageProperties().getDeliveryTag();
 
+        try {
+            retryTemplate.execute(context -> {
+                int attempt = context.getRetryCount() + 1;
+                log.info(
+                        "Procesando notificacion: intento={}, eventId={}, eventType={}, trackingCode={}",
+                        attempt,
+                        event.eventId(),
+                        event.eventType(),
+                        event.trackingCode());
+
+                processNotification(event);
+                return null;
+            });
+
+            channel.basicAck(deliveryTag, false);
+            log.info(
+                    "ACK enviado: eventType={}, trackingCode={}, status={}, email={}",
+                    event.eventType(),
+                    event.trackingCode(),
+                    event.currentStatus(),
+                    event.senderEmail());
+        } catch (Exception exception) {
+            log.error(
+                    "Reintentos agotados. NACK sin requeue; evento enviado a DLQ: eventId={}, trackingCode={}",
+                    event.eventId(),
+                    event.trackingCode(),
+                    exception);
+            channel.basicNack(deliveryTag, false, false);
+        }
+    }
+
+    private void processNotification(ShipmentEvent event) {
+        if (simulateFailure) {
+            throw new IllegalStateException("Fallo controlado para comprobar retry y DLQ");
+        }
+
         log.info(
                 "Notificacion procesada: eventType={}, trackingCode={}, status={}, email={}",
                 event.eventType(),
                 event.trackingCode(),
                 event.currentStatus(),
                 event.senderEmail());
-
-        channel.basicAck(deliveryTag, false);
     }
 }
