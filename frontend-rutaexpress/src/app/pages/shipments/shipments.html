@@ -189,11 +189,57 @@
         placeholder="Filtrar por Tracking, detalle o remitente..." 
         class="table-search-input"
       />
-      <button *ngIf="searchTerm || currentFilter !== 'TODOS'" (click)="clearFilters()" class="btn-clear">
+      <button *ngIf="hasActiveFilters" (click)="clearFilters()" class="btn-clear">
         Limpiar Filtros
       </button>
     </div>
   </div>
+
+  <section class="advanced-filters" aria-label="Filtros avanzados de envíos">
+    <div class="filter-field">
+      <label for="date-from">Desde</label>
+      <input id="date-from" type="date" [(ngModel)]="dateFrom" />
+    </div>
+    <div class="filter-field">
+      <label for="date-to">Hasta</label>
+      <input id="date-to" type="date" [(ngModel)]="dateTo" />
+    </div>
+    <div class="filter-field">
+      <label for="filter-region">Región</label>
+      <select id="filter-region" [(ngModel)]="filterRegion" (ngModelChange)="onFilterRegionChange()">
+        <option value="">Todas</option>
+        <option *ngFor="let region of regions" [value]="region.name">{{ region.name }}</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-commune">Comuna</label>
+      <select id="filter-commune" [(ngModel)]="filterCommune" [disabled]="!filterRegion">
+        <option value="">Todas</option>
+        <option *ngFor="let commune of filterCommunes" [value]="commune">{{ commune }}</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-package">Carga</label>
+      <select id="filter-package" [(ngModel)]="filterPackageType">
+        <option value="">Todas</option>
+        <option value="DOCUMENTOS">Documentos</option>
+        <option value="PAQUETE">Paquete</option>
+        <option value="FRAGIL">Frágil</option>
+        <option value="MUEBLES">Muebles</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-service">Modalidad</label>
+      <select id="filter-service" [(ngModel)]="filterServiceType">
+        <option value="">Todas</option>
+        <option value="ESTANDAR">Estándar</option>
+        <option value="EXPRESS">Express</option>
+      </select>
+    </div>
+    <div class="filter-result-count">
+      Mostrando <strong>{{ filteredShipments.length }}</strong> de {{ shipmentsData.length }} envíos
+    </div>
+  </section>
 
   <!-- Tabla de Datos -->
   <div class="table-wrapper">

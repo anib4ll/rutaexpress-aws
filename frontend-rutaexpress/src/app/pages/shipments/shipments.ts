@@ -117,6 +117,21 @@ export class ShipmentsComponent implements OnInit {
   // Filtros operativos
   currentFilter: 'TODOS' | 'CREADO' | 'EN_TRANSITO' | 'ENTREGADO' = 'TODOS';
   searchTerm = '';
+  dateFrom = '';
+  dateTo = '';
+  filterRegion = '';
+  filterCommune = '';
+  filterPackageType = '';
+  filterServiceType = '';
+
+  get filterCommunes(): string[] {
+    return this.regions.find((region) => region.name === this.filterRegion)?.communes ?? [];
+  }
+
+  get hasActiveFilters(): boolean {
+    return Boolean(this.searchTerm || this.currentFilter !== 'TODOS' || this.dateFrom || this.dateTo ||
+      this.filterRegion || this.filterCommune || this.filterPackageType || this.filterServiceType);
+  }
 
   // Modal
   isModalOpen = false;
@@ -149,7 +164,18 @@ export class ShipmentsComponent implements OnInit {
         item.description?.toLowerCase().includes(term) ||
         item.senderEmail?.toLowerCase().includes(term);
 
-      return matchFilter && matchSearch;
+      const createdAt = item.createdAt ? new Date(item.createdAt) : null;
+      const from = this.dateFrom ? new Date(`${this.dateFrom}T00:00:00`) : null;
+      const to = this.dateTo ? new Date(`${this.dateTo}T23:59:59.999`) : null;
+      const matchDate = (!from || (createdAt && createdAt >= from)) &&
+        (!to || (createdAt && createdAt <= to));
+      const matchRegion = !this.filterRegion || item.destinationRegion === this.filterRegion;
+      const matchCommune = !this.filterCommune || item.destinationCommune === this.filterCommune;
+      const matchPackage = !this.filterPackageType || item.packageType === this.filterPackageType;
+      const matchService = !this.filterServiceType || item.serviceType === this.filterServiceType;
+
+      return matchFilter && matchSearch && matchDate && matchRegion && matchCommune &&
+        matchPackage && matchService;
     });
   }
 
@@ -164,6 +190,16 @@ export class ShipmentsComponent implements OnInit {
   clearFilters(): void {
     this.currentFilter = 'TODOS';
     this.searchTerm = '';
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.filterRegion = '';
+    this.filterCommune = '';
+    this.filterPackageType = '';
+    this.filterServiceType = '';
+  }
+
+  onFilterRegionChange(): void {
+    this.filterCommune = '';
   }
 
   private parseJwt(token: string): any {
