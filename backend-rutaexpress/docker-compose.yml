@@ -56,6 +56,9 @@ services:
     build: ./ms-rutaexpress-notifications
     restart: unless-stopped
     environment:
+      DB_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-rutaexpress}
+      DB_USERNAME: ${POSTGRES_USER:-rutaexpress}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
@@ -63,6 +66,8 @@ services:
       NOTIFICATIONS_SIMULATE_FAILURE: ${NOTIFICATIONS_SIMULATE_FAILURE:-false}
       JAVA_TOOL_OPTIONS: -Xms96m -Xmx192m
     depends_on:
+      database:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
     networks: [rutaexpress]

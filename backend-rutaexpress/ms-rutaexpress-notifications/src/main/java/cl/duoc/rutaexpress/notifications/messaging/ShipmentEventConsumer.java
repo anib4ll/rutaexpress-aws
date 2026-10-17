@@ -1,5 +1,7 @@
 package cl.duoc.rutaexpress.notifications.messaging;
 
+import cl.duoc.rutaexpress.notifications.model.NotificationAudit;
+import cl.duoc.rutaexpress.notifications.repository.NotificationAuditRepository;
 import com.rabbitmq.client.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,11 +19,14 @@ public class ShipmentEventConsumer {
     private static final Logger log = LoggerFactory.getLogger(ShipmentEventConsumer.class);
     private final RetryTemplate retryTemplate;
     private final boolean simulateFailure;
+    private final NotificationAuditRepository auditRepository;
 
     public ShipmentEventConsumer(
             RetryTemplate notificationRetryTemplate,
+            NotificationAuditRepository auditRepository,
             @Value("${rutaexpress.notifications.simulate-failure:false}") boolean simulateFailure) {
         this.retryTemplate = notificationRetryTemplate;
+        this.auditRepository = auditRepository;
         this.simulateFailure = simulateFailure;
     }
 
@@ -65,6 +70,12 @@ public class ShipmentEventConsumer {
     private void processNotification(ShipmentEvent event) {
         if (simulateFailure) {
             throw new IllegalStateException("Fallo controlado para comprobar retry y DLQ");
+        }
+
+        if (!auditRepository.existsByEventId(event.eventId())) {
+            auditRepository.save(new NotificationAudit(
+                    event.eventId(), event.eventType(), event.shipmentId(), event.trackingCode(),
+                    event.previousStatus(), event.currentStatus(), event.senderEmail(), event.occurredAt()));
         }
 
         log.info(

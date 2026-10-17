@@ -3,6 +3,15 @@ spring:
     name: ms-rutaexpress-notifications
   main:
     web-application-type: none
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rutaexpress}
+    username: ${DB_USERNAME:rutaexpress}
+    password: ${DB_PASSWORD:rutaexpress_local}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
