@@ -2,6 +2,7 @@ package cl.duoc.rutaexpress.shipments.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "SHIPMENTS")
@@ -43,6 +44,27 @@ public class Shipment {
 
     @Column(name = "ADDRESS_VALIDATED")
     private Boolean addressValidated = false;
+
+    @Column(name = "PACKAGE_TYPE", length = 30)
+    private String packageType;
+
+    @Column(name = "WEIGHT_KG", precision = 8, scale = 2)
+    private BigDecimal weightKg;
+
+    @Column(name = "SERVICE_TYPE", length = 20)
+    private String serviceType;
+
+    @Column(name = "ASSIGNED_VEHICLE", length = 30)
+    private String assignedVehicle;
+
+    @Column(name = "SUBTOTAL", precision = 12, scale = 0)
+    private BigDecimal subtotal;
+
+    @Column(name = "TAX_AMOUNT", precision = 12, scale = 0)
+    private BigDecimal taxAmount;
+
+    @Column(name = "TOTAL_PRICE", precision = 12, scale = 0)
+    private BigDecimal totalPrice;
 
     @Column(name = "CREATED_AT", nullable = false)
     private LocalDateTime createdAt;
@@ -102,6 +124,27 @@ public class Shipment {
 
     public Boolean getAddressValidated() { return addressValidated; }
     public void setAddressValidated(Boolean addressValidated) { this.addressValidated = addressValidated; }
+
+    public String getPackageType() { return packageType; }
+    public void setPackageType(String packageType) { this.packageType = packageType; }
+
+    public BigDecimal getWeightKg() { return weightKg; }
+    public void setWeightKg(BigDecimal weightKg) { this.weightKg = weightKg; }
+
+    public String getServiceType() { return serviceType; }
+    public void setServiceType(String serviceType) { this.serviceType = serviceType; }
+
+    public String getAssignedVehicle() { return assignedVehicle; }
+    public void setAssignedVehicle(String assignedVehicle) { this.assignedVehicle = assignedVehicle; }
+
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+
+    public BigDecimal getTaxAmount() { return taxAmount; }
+    public void setTaxAmount(BigDecimal taxAmount) { this.taxAmount = taxAmount; }
+
+    public BigDecimal getTotalPrice() { return totalPrice; }
+    public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

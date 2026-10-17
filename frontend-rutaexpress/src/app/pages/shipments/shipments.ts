@@ -52,7 +52,37 @@ export class ShipmentsComponent implements OnInit {
   validatedAddress = '';
   addressValidationMessage = '';
   isValidatingAddress = false;
+  packageType: 'DOCUMENTOS' | 'PAQUETE' | 'FRAGIL' | 'MUEBLES' = 'PAQUETE';
+  weightKg: number | null = 1;
+  serviceType: 'ESTANDAR' | 'EXPRESS' = 'ESTANDAR';
   isSubmitting = false;
+
+  get estimatedSubtotal(): number {
+    const basePrices: Record<string, number> = {
+      DOCUMENTOS: 3500,
+      PAQUETE: 5500,
+      FRAGIL: 7500,
+      MUEBLES: 18000
+    };
+    const weight = Math.max(Number(this.weightKg) || 0, 0);
+    const net = basePrices[this.packageType] + Math.max(weight - 1, 0) * 700;
+    return Math.round(this.serviceType === 'EXPRESS' ? net * 1.4 : net);
+  }
+
+  get estimatedTax(): number {
+    return Math.round(this.estimatedSubtotal * 0.19);
+  }
+
+  get estimatedTotal(): number {
+    return this.estimatedSubtotal + this.estimatedTax;
+  }
+
+  get estimatedVehicle(): string {
+    const weight = Number(this.weightKg) || 0;
+    if (this.packageType === 'DOCUMENTOS' && weight <= 5) return 'Motocicleta';
+    if (this.packageType !== 'MUEBLES' && weight <= 30) return 'Furgón';
+    return 'Camión';
+  }
 
   get communes(): string[] {
     return this.regions.find((region) => region.name === this.selectedRegion)?.communes ?? [];
@@ -219,8 +249,9 @@ export class ShipmentsComponent implements OnInit {
   }
 
   async createShipment(): Promise<void> {
-    if (!this.newDescription.trim() || !this.addressValidated || this.isSubmitting) {
-      this.errorMessage = 'Completa la descripción y valida la dirección de destino.';
+    if (!this.newDescription.trim() || !this.addressValidated || !this.weightKg ||
+        this.weightKg < 0.1 || this.weightKg > 500 || this.isSubmitting) {
+      this.errorMessage = 'Completa los datos del paquete y valida la dirección de destino.';
       return;
     }
 
@@ -239,6 +270,9 @@ export class ShipmentsComponent implements OnInit {
       street: this.street.trim(),
       streetNumber: this.streetNumber.trim(),
       addressReference: this.addressReference.trim(),
+      packageType: this.packageType,
+      weightKg: this.weightKg,
+      serviceType: this.serviceType,
       status: 'CREADO'
     };
 
@@ -256,6 +290,9 @@ export class ShipmentsComponent implements OnInit {
         this.street = '';
         this.streetNumber = '';
         this.addressReference = '';
+        this.packageType = 'PAQUETE';
+        this.weightKg = 1;
+        this.serviceType = 'ESTANDAR';
         this.invalidateAddress();
         this.isSubmitting = false;
         this.errorMessage = '';

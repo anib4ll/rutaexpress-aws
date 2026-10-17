@@ -7,6 +7,8 @@ import cl.duoc.rutaexpress.shipments.model.Shipment;
 import cl.duoc.rutaexpress.shipments.messaging.ShipmentEventPublisher;
 import cl.duoc.rutaexpress.shipments.repository.ShipmentRepository;
 import cl.duoc.rutaexpress.shipments.service.GeoapifyAddressService;
+import cl.duoc.rutaexpress.shipments.service.ShippingPriceService;
+import cl.duoc.rutaexpress.shipments.service.ShippingPriceService.ShippingPrice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,14 +31,17 @@ public class ShipmentController {
     private final ShipmentRepository shipmentRepository;
     private final ShipmentEventPublisher eventPublisher;
     private final GeoapifyAddressService addressService;
+    private final ShippingPriceService priceService;
 
     public ShipmentController(
             ShipmentRepository shipmentRepository,
             ShipmentEventPublisher eventPublisher,
-            GeoapifyAddressService addressService) {
+            GeoapifyAddressService addressService,
+            ShippingPriceService priceService) {
         this.shipmentRepository = shipmentRepository;
         this.eventPublisher = eventPublisher;
         this.addressService = addressService;
+        this.priceService = priceService;
     }
 
     @GetMapping
@@ -107,6 +112,16 @@ public class ShipmentController {
         shipment.setDestinationLatitude(addressResult.latitude());
         shipment.setDestinationLongitude(addressResult.longitude());
         shipment.setAddressValidated(true);
+
+        ShippingPrice price = priceService.calculate(
+                request.packageType(), request.weightKg(), request.serviceType());
+        shipment.setPackageType(request.packageType());
+        shipment.setWeightKg(request.weightKg());
+        shipment.setServiceType(request.serviceType());
+        shipment.setAssignedVehicle(price.assignedVehicle());
+        shipment.setSubtotal(price.subtotal());
+        shipment.setTaxAmount(price.tax());
+        shipment.setTotalPrice(price.total());
 
         if (request.status() != null &&
                 !request.status().isBlank()) {

@@ -61,6 +61,31 @@
         />
       </div>
       <div class="input-wrapper">
+        <label for="package-type">Tipo de carga</label>
+        <select id="package-type" [(ngModel)]="packageType" class="custom-input">
+          <option value="DOCUMENTOS">Documentos</option>
+          <option value="PAQUETE">Paquete</option>
+          <option value="FRAGIL">Paquete frágil</option>
+          <option value="MUEBLES">Muebles o carga grande</option>
+        </select>
+      </div>
+      <div class="input-wrapper">
+        <label for="package-weight">Peso (kg)</label>
+        <input id="package-weight" type="number" [(ngModel)]="weightKg"
+          min="0.1" max="500" step="0.1" class="custom-input" />
+      </div>
+      <div class="input-wrapper">
+        <label for="service-type">Modalidad</label>
+        <select id="service-type" [(ngModel)]="serviceType" class="custom-input">
+          <option value="ESTANDAR">Estándar</option>
+          <option value="EXPRESS">Express (+40 %)</option>
+        </select>
+      </div>
+      <div class="price-preview">
+        <span>Vehículo sugerido</span>
+        <strong>{{ estimatedVehicle }}</strong>
+      </div>
+      <div class="input-wrapper">
         <label for="destination-country">País</label>
         <input
           id="destination-country"
@@ -113,9 +138,15 @@
         <strong>{{ addressValidated ? '✓ Dirección válida' : 'Dirección no validada' }}</strong>
         <span>{{ validatedAddress || addressValidationMessage }}</span>
       </div>
+      <div class="price-summary">
+        <div><span>Subtotal</span><strong>{{ estimatedSubtotal | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <div><span>IVA (19 %)</span><strong>{{ estimatedTax | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <div class="price-total"><span>Total estimado</span><strong>{{ estimatedTotal | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <small>El valor definitivo se recalcula de forma segura en el servidor.</small>
+      </div>
       <button 
         (click)="createShipment()" 
-        [disabled]="isSubmitting || !newDescription.trim() || !addressValidated"
+        [disabled]="isSubmitting || !newDescription.trim() || !addressValidated || !weightKg || weightKg < 0.1 || weightKg > 500"
         class="btn-submit">
         <span>{{ isSubmitting ? 'Guardando...' : '+ Ingresar Encomienda' }}</span>
       </button>
@@ -176,6 +207,7 @@
           <th style="width: 140px;">Estado</th>
           <th>Remitente</th>
           <th style="width: 120px;">Ingreso</th>
+          <th style="width: 115px;">Tarifa</th>
           <th style="width: 180px; text-align: center;">Acciones Operativas</th>
         </tr>
       </thead>
@@ -185,7 +217,12 @@
           <td>
             <span class="tracking-tag">{{ item.trackingCode }}</span>
           </td>
-          <td class="desc-cell">{{ item.description }}</td>
+          <td class="desc-cell">
+            {{ item.description }}
+            <small class="package-meta" *ngIf="item.packageType">
+              {{ item.packageType }} · {{ item.weightKg }} kg · {{ item.assignedVehicle }}
+            </small>
+          </td>
           <td class="address-cell">{{ item.recipientAddress }}</td>
           <td>
             <span class="status-badge" [ngClass]="item.status">
@@ -196,6 +233,11 @@
             {{ item.senderEmail }}
           </td>
           <td class="date-cell">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="price-cell">
+            <strong *ngIf="item.totalPrice != null">{{ item.totalPrice | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong>
+            <small *ngIf="item.serviceType">{{ item.serviceType }}</small>
+            <span *ngIf="item.totalPrice == null">—</span>
+          </td>
           <td class="actions-cell">
             <!-- CREADO: Despachar -->
             <button 
@@ -228,7 +270,7 @@
         </tr>
 
         <tr *ngIf="filteredShipments.length === 0">
-          <td colspan="8" class="empty-cell">
+          <td colspan="9" class="empty-cell">
             <div class="empty-state">
               <p>No se encontraron encomiendas con los criterios seleccionados.</p>
             </div>

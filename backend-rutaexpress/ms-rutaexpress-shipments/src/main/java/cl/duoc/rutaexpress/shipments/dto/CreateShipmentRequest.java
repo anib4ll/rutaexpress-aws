@@ -4,6 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CreateShipmentRequest(
@@ -30,6 +34,19 @@ public record CreateShipmentRequest(
 
         @Size(max = 120, message = "La referencia no puede superar 120 caracteres")
         String addressReference,
+
+        @NotBlank(message = "El tipo de carga es obligatorio")
+        @Pattern(regexp = "DOCUMENTOS|PAQUETE|FRAGIL|MUEBLES", message = "Tipo de carga no permitido")
+        String packageType,
+
+        @NotNull(message = "El peso es obligatorio")
+        @DecimalMin(value = "0.1", message = "El peso minimo es 0.1 kg")
+        @DecimalMax(value = "500", message = "El peso maximo es 500 kg")
+        BigDecimal weightKg,
+
+        @NotBlank(message = "La modalidad de servicio es obligatoria")
+        @Pattern(regexp = "ESTANDAR|EXPRESS", message = "Modalidad de servicio no permitida")
+        String serviceType,
     @Pattern(regexp = "^$|^RTX-[A-Z0-9]{8}$", message = "El tracking debe usar el formato RTX-XXXXXXXX")
     String trackingCode,
     @Pattern(regexp = "^$|CREADO|EN_TRANSITO|ENTREGADO", message = "Estado no permitido")
