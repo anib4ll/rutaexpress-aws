@@ -141,6 +141,21 @@
   gap: 12px;
 }
 
+.address-form-grid {
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+}
+
+.description-field,
+.street-field,
+.reference-field,
+.validation-result {
+  grid-column: span 2;
+}
+
+.number-field {
+  min-width: 110px;
+}
+
 .input-wrapper {
   flex: 1;
 }
@@ -168,6 +183,58 @@
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
 }
 
+.custom-input:disabled {
+  color: #64748b;
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.btn-validate,
+.btn-submit {
+  min-height: 43px;
+}
+
+.btn-validate {
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #7dd3fc;
+  border-radius: 8px;
+  padding: 0 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-validate:disabled {
+  color: #94a3b8;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.validation-result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 43px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.validation-result.valid {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+}
+
+.validation-result.invalid {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
 .btn-submit {
   background: #0284c7;
   color: white;
@@ -181,6 +248,25 @@
 .btn-submit:disabled {
   background: #94a3b8;
   cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .address-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .address-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .description-field,
+  .street-field,
+  .reference-field,
+  .validation-result {
+    grid-column: span 1;
+  }
 }
 
 /* Toolbar de Filtros */

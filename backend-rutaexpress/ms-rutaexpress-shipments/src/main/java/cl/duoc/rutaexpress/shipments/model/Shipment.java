@@ -26,6 +26,24 @@ public class Shipment {
     @Column(name = "RECIPIENT_ADDRESS", nullable = false, length = 200)
     private String recipientAddress;
 
+    @Column(name = "DESTINATION_COUNTRY", length = 60)
+    private String destinationCountry;
+
+    @Column(name = "DESTINATION_REGION", length = 100)
+    private String destinationRegion;
+
+    @Column(name = "DESTINATION_COMMUNE", length = 100)
+    private String destinationCommune;
+
+    @Column(name = "DESTINATION_LATITUDE")
+    private Double destinationLatitude;
+
+    @Column(name = "DESTINATION_LONGITUDE")
+    private Double destinationLongitude;
+
+    @Column(name = "ADDRESS_VALIDATED")
+    private Boolean addressValidated = false;
+
     @Column(name = "CREATED_AT", nullable = false)
     private LocalDateTime createdAt;
 
@@ -66,6 +84,24 @@ public class Shipment {
 
     public String getRecipientAddress() { return recipientAddress; }
     public void setRecipientAddress(String recipientAddress) { this.recipientAddress = recipientAddress; }
+
+    public String getDestinationCountry() { return destinationCountry; }
+    public void setDestinationCountry(String destinationCountry) { this.destinationCountry = destinationCountry; }
+
+    public String getDestinationRegion() { return destinationRegion; }
+    public void setDestinationRegion(String destinationRegion) { this.destinationRegion = destinationRegion; }
+
+    public String getDestinationCommune() { return destinationCommune; }
+    public void setDestinationCommune(String destinationCommune) { this.destinationCommune = destinationCommune; }
+
+    public Double getDestinationLatitude() { return destinationLatitude; }
+    public void setDestinationLatitude(Double destinationLatitude) { this.destinationLatitude = destinationLatitude; }
+
+    public Double getDestinationLongitude() { return destinationLongitude; }
+    public void setDestinationLongitude(Double destinationLongitude) { this.destinationLongitude = destinationLongitude; }
+
+    public Boolean getAddressValidated() { return addressValidated; }
+    public void setAddressValidated(Boolean addressValidated) { this.addressValidated = addressValidated; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

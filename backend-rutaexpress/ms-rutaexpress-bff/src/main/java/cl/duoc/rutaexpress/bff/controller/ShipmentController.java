@@ -3,6 +3,7 @@ package cl.duoc.rutaexpress.bff.controller;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +33,7 @@ public class ShipmentController {
         this.restClient = RestClient.builder()
                 .baseUrl(shipmentsBaseUrl + "/api/shipments")
                 .requestFactory(requestFactory)
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> { })
                 .build();
     }
 
@@ -56,6 +58,22 @@ public class ShipmentController {
                 .header(HttpHeaders.AUTHORIZATION, authHeader)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(shipmentPayload)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
+    @PostMapping("/validate-address")
+    public ResponseEntity<String> validateAddress(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+            @RequestBody String addressPayload) {
+
+        ResponseEntity<String> upstream = restClient.post()
+                .uri("/validate-address")
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(addressPayload)
                 .retrieve()
                 .toEntity(String.class);
 

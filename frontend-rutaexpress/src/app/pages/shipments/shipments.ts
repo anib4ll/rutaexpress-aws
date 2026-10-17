@@ -5,6 +5,15 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { environment } from '../../../environments/environment';
+import { CHILE_REGIONS } from '../../data/chile-locations';
+
+interface AddressValidationResponse {
+  valid: boolean;
+  formattedAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  message: string;
+}
 
 interface PendingAction {
   id: number;
@@ -32,8 +41,40 @@ export class ShipmentsComponent implements OnInit {
   shipmentsData: any[] = [];
   errorMessage = '';
   newDescription = '';
-  newRecipientAddress = '';
+  readonly regions = CHILE_REGIONS;
+  readonly country = 'Chile';
+  selectedRegion = '';
+  selectedCommune = '';
+  street = '';
+  streetNumber = '';
+  addressReference = '';
+  addressValidated = false;
+  validatedAddress = '';
+  addressValidationMessage = '';
+  isValidatingAddress = false;
   isSubmitting = false;
+
+  get communes(): string[] {
+    return this.regions.find((region) => region.name === this.selectedRegion)?.communes ?? [];
+  }
+
+  get addressFieldsComplete(): boolean {
+    return Boolean(
+      this.selectedRegion && this.selectedCommune &&
+      this.street.trim().length >= 3 && /^[0-9]{1,6}[A-Za-z]?$/.test(this.streetNumber.trim())
+    );
+  }
+
+  onRegionChange(): void {
+    this.selectedCommune = '';
+    this.invalidateAddress();
+  }
+
+  invalidateAddress(): void {
+    this.addressValidated = false;
+    this.validatedAddress = '';
+    this.addressValidationMessage = '';
+  }
 
   // Filtros operativos
   currentFilter: 'TODOS' | 'CREADO' | 'EN_TRANSITO' | 'ENTREGADO' = 'TODOS';
@@ -178,8 +219,8 @@ export class ShipmentsComponent implements OnInit {
   }
 
   async createShipment(): Promise<void> {
-    if (!this.newDescription.trim() || !this.newRecipientAddress.trim() || this.isSubmitting) {
-      this.errorMessage = 'Completa la descripción y la dirección de destino.';
+    if (!this.newDescription.trim() || !this.addressValidated || this.isSubmitting) {
+      this.errorMessage = 'Completa la descripción y valida la dirección de destino.';
       return;
     }
 
@@ -192,7 +233,12 @@ export class ShipmentsComponent implements OnInit {
     this.isSubmitting = true;
     const newShipment = {
       description: this.newDescription.trim(),
-      recipientAddress: this.newRecipientAddress.trim(),
+      country: this.country,
+      region: this.selectedRegion,
+      commune: this.selectedCommune,
+      street: this.street.trim(),
+      streetNumber: this.streetNumber.trim(),
+      addressReference: this.addressReference.trim(),
       status: 'CREADO'
     };
 
@@ -205,7 +251,12 @@ export class ShipmentsComponent implements OnInit {
     this.http.post(`${environment.apiConfig.uri}/shipments`, newShipment, { headers }).subscribe({
       next: () => {
         this.newDescription = '';
-        this.newRecipientAddress = '';
+        this.selectedRegion = '';
+        this.selectedCommune = '';
+        this.street = '';
+        this.streetNumber = '';
+        this.addressReference = '';
+        this.invalidateAddress();
         this.isSubmitting = false;
         this.errorMessage = '';
         this.fetchShipments();
@@ -217,6 +268,55 @@ export class ShipmentsComponent implements OnInit {
         } else {
           this.errorMessage = `Error al registrar envío (${err.status}).`;
         }
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  async validateAddress(): Promise<void> {
+    if (!this.addressFieldsComplete || this.isValidatingAddress) {
+      this.addressValidationMessage = 'Completa región, comuna, calle y un número válido.';
+      return;
+    }
+
+    const token = await this.getValidAccessToken();
+    if (!token) {
+      this.errorMessage = 'Sin credenciales válidas para validar la dirección.';
+      return;
+    }
+
+    this.isValidatingAddress = true;
+    this.invalidateAddress();
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': 'true'
+    });
+    const payload = {
+      country: this.country,
+      region: this.selectedRegion,
+      commune: this.selectedCommune,
+      street: this.street.trim(),
+      streetNumber: this.streetNumber.trim(),
+      addressReference: this.addressReference.trim()
+    };
+
+    this.http.post<AddressValidationResponse>(
+      `${environment.apiConfig.uri}/shipments/validate-address`, payload, { headers }
+    ).subscribe({
+      next: (result) => {
+        this.isValidatingAddress = false;
+        this.addressValidated = result.valid;
+        this.validatedAddress = result.formattedAddress ?? '';
+        this.addressValidationMessage = result.message;
+        this.errorMessage = '';
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.isValidatingAddress = false;
+        this.addressValidated = false;
+        this.addressValidationMessage = err.error?.detail ?? err.error?.message ?? 'No fue posible validar la dirección.';
         this.cdr.detectChanges();
       }
     });

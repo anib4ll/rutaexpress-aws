@@ -43,6 +43,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:?Configura GEOAPIFY_API_KEY en el archivo .env}
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx320m
     depends_on:
       database:

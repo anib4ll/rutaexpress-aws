@@ -1,9 +1,12 @@
 package cl.duoc.rutaexpress.shipments.controller;
 
 import cl.duoc.rutaexpress.shipments.dto.CreateShipmentRequest;
+import cl.duoc.rutaexpress.shipments.dto.AddressValidationRequest;
+import cl.duoc.rutaexpress.shipments.dto.AddressValidationResult;
 import cl.duoc.rutaexpress.shipments.model.Shipment;
 import cl.duoc.rutaexpress.shipments.messaging.ShipmentEventPublisher;
 import cl.duoc.rutaexpress.shipments.repository.ShipmentRepository;
+import cl.duoc.rutaexpress.shipments.service.GeoapifyAddressService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,12 +28,15 @@ public class ShipmentController {
 
     private final ShipmentRepository shipmentRepository;
     private final ShipmentEventPublisher eventPublisher;
+    private final GeoapifyAddressService addressService;
 
     public ShipmentController(
             ShipmentRepository shipmentRepository,
-            ShipmentEventPublisher eventPublisher) {
+            ShipmentEventPublisher eventPublisher,
+            GeoapifyAddressService addressService) {
         this.shipmentRepository = shipmentRepository;
         this.eventPublisher = eventPublisher;
+        this.addressService = addressService;
     }
 
     @GetMapping
@@ -49,7 +55,7 @@ public class ShipmentController {
 
     @PostMapping
     @Transactional
-    public ResponseEntity<Shipment> createShipment(
+    public ResponseEntity<?> createShipment(
             @Valid @RequestBody CreateShipmentRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
@@ -74,11 +80,13 @@ public class ShipmentController {
                                 .substring(0, 8)
                                 .toUpperCase();
 
-        String address =
-                request.recipientAddress() != null &&
-                !request.recipientAddress().isBlank()
-                        ? request.recipientAddress()
-                        : "Direccion no especificada";
+        AddressValidationResult addressResult = addressService.validate(request.address());
+        if (!addressResult.valid()) {
+            return ResponseEntity.unprocessableEntity().body(Map.of(
+                    "error", "Direccion no valida",
+                    "detail", addressResult.message()
+            ));
+        }
 
         String description =
                 request.description() != null &&
@@ -90,8 +98,15 @@ public class ShipmentController {
                 tracking,
                 description,
                 userEmail,
-                address
+                addressResult.formattedAddress()
         );
+
+        shipment.setDestinationCountry(request.country());
+        shipment.setDestinationRegion(request.region());
+        shipment.setDestinationCommune(request.commune());
+        shipment.setDestinationLatitude(addressResult.latitude());
+        shipment.setDestinationLongitude(addressResult.longitude());
+        shipment.setAddressValidated(true);
 
         if (request.status() != null &&
                 !request.status().isBlank()) {
@@ -104,6 +119,14 @@ public class ShipmentController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(saved);
+    }
+
+    @PostMapping("/validate-address")
+    public ResponseEntity<AddressValidationResult> validateAddress(
+            @Valid @RequestBody AddressValidationRequest request) {
+        AddressValidationResult result = addressService.validate(request);
+        return ResponseEntity.status(result.valid() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(result);
     }
 
     @PatchMapping("/{id}/status")

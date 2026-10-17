@@ -46,3 +46,6 @@ logging:
   level:
     org.springframework.security: INFO
     org.hibernate.SQL: DEBUG
+
+geoapify:
+  api-key: ${GEOAPIFY_API_KEY:}
