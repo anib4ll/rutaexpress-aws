@@ -66,6 +66,22 @@ services:
         condition: service_healthy
     networks: [rutaexpress]
 
+  rabbit-admin:
+    build: ./ms-rutaexpress-rabbit-admin
+    restart: unless-stopped
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      JAVA_TOOL_OPTIONS: -Xms96m -Xmx192m
+    ports:
+      - "127.0.0.1:${RABBIT_ADMIN_PORT:-8090}:8090"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [rutaexpress]
+
   bff:
     build: ./ms-rutaexpress-bff
     restart: unless-stopped
