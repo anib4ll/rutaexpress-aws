@@ -32,6 +32,7 @@ export class ShipmentsComponent implements OnInit {
   shipmentsData: any[] = [];
   errorMessage = '';
   newDescription = '';
+  newRecipientAddress = '';
   isSubmitting = false;
 
   // Filtros operativos
@@ -67,6 +68,10 @@ export class ShipmentsComponent implements OnInit {
 
       return matchFilter && matchSearch;
     });
+  }
+
+  countByStatus(status: string): number {
+    return this.shipmentsData.filter((item) => item.status === status).length;
   }
 
   setFilter(status: 'TODOS' | 'CREADO' | 'EN_TRANSITO' | 'ENTREGADO'): void {
@@ -173,7 +178,10 @@ export class ShipmentsComponent implements OnInit {
   }
 
   async createShipment(): Promise<void> {
-    if (!this.newDescription.trim() || this.isSubmitting) return;
+    if (!this.newDescription.trim() || !this.newRecipientAddress.trim() || this.isSubmitting) {
+      this.errorMessage = 'Completa la descripción y la dirección de destino.';
+      return;
+    }
 
     const token = await this.getValidAccessToken();
     if (!token) {
@@ -184,6 +192,7 @@ export class ShipmentsComponent implements OnInit {
     this.isSubmitting = true;
     const newShipment = {
       description: this.newDescription.trim(),
+      recipientAddress: this.newRecipientAddress.trim(),
       status: 'CREADO'
     };
 
@@ -196,6 +205,7 @@ export class ShipmentsComponent implements OnInit {
     this.http.post(`${environment.apiConfig.uri}/shipments`, newShipment, { headers }).subscribe({
       next: () => {
         this.newDescription = '';
+        this.newRecipientAddress = '';
         this.isSubmitting = false;
         this.errorMessage = '';
         this.fetchShipments();

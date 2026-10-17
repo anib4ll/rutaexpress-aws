@@ -61,6 +61,55 @@
   font-size: 0.9rem;
 }
 
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.summary-card {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.summary-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #0284c7;
+}
+
+.summary-card.created::before { background: #64748b; }
+.summary-card.transit::before { background: #eab308; }
+.summary-card.delivered::before { background: #22c55e; }
+
+.summary-card strong {
+  display: block;
+  margin: 4px 0;
+  font-size: 1.65rem;
+  color: #0f172a;
+}
+
+.summary-label {
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.summary-card small {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
 .form-card {
   background: white;
   border: 1px solid #e2e8f0;
@@ -85,13 +134,23 @@
   color: #0f172a;
 }
 
-.form-row {
-  display: flex;
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.15fr) auto;
+  align-items: end;
   gap: 12px;
 }
 
 .input-wrapper {
   flex: 1;
+}
+
+.input-wrapper label {
+  display: block;
+  margin-bottom: 6px;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .custom-input {
@@ -276,6 +335,17 @@
   font-size: 0.8rem;
 }
 
+.address-cell {
+  min-width: 180px;
+  color: #334155;
+}
+
+.date-cell {
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
 .btn-group {
   display: flex;
   gap: 6px;
@@ -378,4 +448,19 @@
   border-radius: 6px;
   cursor: pointer;
   font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid { grid-template-columns: 1fr; }
+  .btn-submit { min-height: 44px; }
+  .table-wrapper { overflow-x: auto; }
+  .custom-table { min-width: 1050px; }
+}
+
+@media (max-width: 560px) {
+  .summary-grid { grid-template-columns: 1fr; }
+  .page-header { align-items: flex-start; gap: 12px; flex-direction: column; }
+  .filter-pills { flex-wrap: wrap; }
+  .search-toolbar, .table-search-input { width: 100%; }
 }

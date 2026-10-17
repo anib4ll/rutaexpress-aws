@@ -11,6 +11,29 @@
     </div>
   </header>
 
+  <section class="summary-grid" aria-label="Resumen operacional">
+    <article class="summary-card total">
+      <span class="summary-label">Total de envíos</span>
+      <strong>{{ shipmentsData.length }}</strong>
+      <small>Registros visibles</small>
+    </article>
+    <article class="summary-card created">
+      <span class="summary-label">En bodega</span>
+      <strong>{{ countByStatus('CREADO') }}</strong>
+      <small>Pendientes de despacho</small>
+    </article>
+    <article class="summary-card transit">
+      <span class="summary-label">En tránsito</span>
+      <strong>{{ countByStatus('EN_TRANSITO') }}</strong>
+      <small>Despachos activos</small>
+    </article>
+    <article class="summary-card delivered">
+      <span class="summary-label">Entregados</span>
+      <strong>{{ countByStatus('ENTREGADO') }}</strong>
+      <small>Operaciones finalizadas</small>
+    </article>
+  </section>
+
   <!-- Notificación de Errores -->
   <div *ngIf="errorMessage" class="error-banner">
     <div class="error-icon">⚠️</div>
@@ -26,19 +49,31 @@
       <span class="form-badge">Ingreso a Bodega</span>
       <h3 class="form-title">Registrar Nueva Encomienda</h3>
     </div>
-    <div class="form-row">
-      <div class="input-wrapper">
+    <div class="form-grid">
+      <div class="input-wrapper description-field">
+        <label for="shipment-description">Descripción del contenido</label>
         <input 
+          id="shipment-description"
           type="text" 
           [(ngModel)]="newDescription" 
-          placeholder="Detalle de la encomienda y destino (ej: Valparaíso Centro - Encomienda #402)..." 
+          placeholder="Ej: Documentos comerciales, paquete frágil..." 
+          class="custom-input"
+        />
+      </div>
+      <div class="input-wrapper address-field">
+        <label for="recipient-address">Dirección de destino</label>
+        <input
+          id="recipient-address"
+          type="text"
+          [(ngModel)]="newRecipientAddress"
+          placeholder="Ej: Av. Libertad 1234, Viña del Mar"
           class="custom-input"
           (keyup.enter)="createShipment()"
         />
       </div>
       <button 
         (click)="createShipment()" 
-        [disabled]="isSubmitting || !newDescription.trim()"
+        [disabled]="isSubmitting || !newDescription.trim() || !newRecipientAddress.trim()"
         class="btn-submit">
         <span>{{ isSubmitting ? 'Guardando...' : '+ Ingresar Encomienda' }}</span>
       </button>
@@ -95,8 +130,10 @@
           <th style="width: 60px;">ID</th>
           <th style="width: 150px;">Tracking Code</th>
           <th>Detalle de Encomienda</th>
+          <th>Destino</th>
           <th style="width: 140px;">Estado</th>
           <th>Remitente</th>
+          <th style="width: 120px;">Ingreso</th>
           <th style="width: 180px; text-align: center;">Acciones Operativas</th>
         </tr>
       </thead>
@@ -107,6 +144,7 @@
             <span class="tracking-tag">{{ item.trackingCode }}</span>
           </td>
           <td class="desc-cell">{{ item.description }}</td>
+          <td class="address-cell">{{ item.recipientAddress }}</td>
           <td>
             <span class="status-badge" [ngClass]="item.status">
               {{ item.status }}
@@ -115,6 +153,7 @@
           <td class="sender-cell">
             {{ item.senderEmail }}
           </td>
+          <td class="date-cell">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
           <td class="actions-cell">
             <!-- CREADO: Despachar -->
             <button 
@@ -147,7 +186,7 @@
         </tr>
 
         <tr *ngIf="filteredShipments.length === 0">
-          <td colspan="6" class="empty-cell">
+          <td colspan="8" class="empty-cell">
             <div class="empty-state">
               <p>No se encontraron encomiendas con los criterios seleccionados.</p>
             </div>

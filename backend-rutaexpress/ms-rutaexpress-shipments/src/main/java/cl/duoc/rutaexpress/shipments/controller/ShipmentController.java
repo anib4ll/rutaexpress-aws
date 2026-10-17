@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,9 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/shipments")
 public class ShipmentController {
+
+    private static final List<String> ALLOWED_STATUSES =
+            List.of("CREADO", "EN_TRANSITO", "ENTREGADO");
 
     private final ShipmentRepository shipmentRepository;
     private final ShipmentEventPublisher eventPublisher;
@@ -46,7 +50,7 @@ public class ShipmentController {
     @PostMapping
     @Transactional
     public ResponseEntity<Shipment> createShipment(
-            @RequestBody CreateShipmentRequest request,
+            @Valid @RequestBody CreateShipmentRequest request,
             @AuthenticationPrincipal Jwt jwt) {
 
         String userEmail = "usuario@rutaexpress.cl";
@@ -119,10 +123,19 @@ public class ShipmentController {
             );
         }
 
+        newStatus = newStatus.toUpperCase();
+        if (!ALLOWED_STATUSES.contains(newStatus)) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("error", "Estado no permitido. Use CREADO, EN_TRANSITO o ENTREGADO.")
+            );
+        }
+
+        final String validatedStatus = newStatus;
+
         return shipmentRepository.findById(id)
                 .map(shipment -> {
                     String previousStatus = shipment.getStatus();
-                    shipment.setStatus(newStatus.toUpperCase());
+                    shipment.setStatus(validatedStatus);
                     Shipment updated =
                             shipmentRepository.save(shipment);
                     eventPublisher.publishStatusChanged(updated, previousStatus);
