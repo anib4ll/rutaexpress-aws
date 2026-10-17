@@ -4,8 +4,10 @@ import cl.duoc.rutaexpress.shipments.dto.CreateShipmentRequest;
 import cl.duoc.rutaexpress.shipments.dto.AddressValidationRequest;
 import cl.duoc.rutaexpress.shipments.dto.AddressValidationResult;
 import cl.duoc.rutaexpress.shipments.model.Shipment;
+import cl.duoc.rutaexpress.shipments.model.ShipmentStatusHistory;
 import cl.duoc.rutaexpress.shipments.messaging.ShipmentEventPublisher;
 import cl.duoc.rutaexpress.shipments.repository.ShipmentRepository;
+import cl.duoc.rutaexpress.shipments.repository.ShipmentStatusHistoryRepository;
 import cl.duoc.rutaexpress.shipments.service.GeoapifyAddressService;
 import cl.duoc.rutaexpress.shipments.service.ShippingPriceService;
 import cl.duoc.rutaexpress.shipments.service.ShippingPriceService.ShippingPrice;
@@ -25,20 +27,20 @@ import java.util.UUID;
 @RequestMapping("/api/shipments")
 public class ShipmentController {
 
-    private static final List<String> ALLOWED_STATUSES =
-            List.of("CREADO", "EN_TRANSITO", "ENTREGADO");
-
     private final ShipmentRepository shipmentRepository;
+    private final ShipmentStatusHistoryRepository historyRepository;
     private final ShipmentEventPublisher eventPublisher;
     private final GeoapifyAddressService addressService;
     private final ShippingPriceService priceService;
 
     public ShipmentController(
             ShipmentRepository shipmentRepository,
+            ShipmentStatusHistoryRepository historyRepository,
             ShipmentEventPublisher eventPublisher,
             GeoapifyAddressService addressService,
             ShippingPriceService priceService) {
         this.shipmentRepository = shipmentRepository;
+        this.historyRepository = historyRepository;
         this.eventPublisher = eventPublisher;
         this.addressService = addressService;
         this.priceService = priceService;
@@ -129,6 +131,8 @@ public class ShipmentController {
         }
 
         Shipment saved = shipmentRepository.save(shipment);
+        historyRepository.save(new ShipmentStatusHistory(
+                saved.getId(), saved.getTrackingCode(), null, saved.getStatus(), userEmail));
         eventPublisher.publishCreated(saved);
 
         return ResponseEntity
@@ -144,11 +148,21 @@ public class ShipmentController {
                 .body(result);
     }
 
+    @GetMapping("/{id}/history")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getStatusHistory(@PathVariable Long id) {
+        if (!shipmentRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(historyRepository.findByShipmentIdOrderByChangedAtAsc(id));
+    }
+
     @PatchMapping("/{id}/status")
     @Transactional
     public ResponseEntity<?> updateShipmentStatus(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal Jwt jwt) {
 
         String newStatus = body.get("status");
 
@@ -162,24 +176,43 @@ public class ShipmentController {
         }
 
         newStatus = newStatus.toUpperCase();
-        if (!ALLOWED_STATUSES.contains(newStatus)) {
+        if (!List.of("CREADO", "EN_TRANSITO", "ENTREGADO").contains(newStatus)) {
             return ResponseEntity.badRequest().body(
                     Map.of("error", "Estado no permitido. Use CREADO, EN_TRANSITO o ENTREGADO.")
             );
         }
 
-        final String validatedStatus = newStatus;
+        Shipment shipment = shipmentRepository.findById(id).orElse(null);
+        if (shipment == null) {
+            return ResponseEntity.notFound().build();
+        }
 
-        return shipmentRepository.findById(id)
-                .map(shipment -> {
-                    String previousStatus = shipment.getStatus();
-                    shipment.setStatus(validatedStatus);
-                    Shipment updated =
-                            shipmentRepository.save(shipment);
-                    eventPublisher.publishStatusChanged(updated, previousStatus);
+        String previousStatus = shipment.getStatus();
+        String expectedStatus = switch (previousStatus) {
+            case "CREADO" -> "EN_TRANSITO";
+            case "EN_TRANSITO" -> "ENTREGADO";
+            default -> null;
+        };
+        if (!newStatus.equals(expectedStatus)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Transicion de estado no permitida",
+                    "detail", "El envio en estado " + previousStatus
+                            + (expectedStatus == null
+                            ? " ya no admite cambios."
+                            : " solo puede avanzar a " + expectedStatus + ".")
+            ));
+        }
 
-                    return ResponseEntity.ok(updated);
-                })
-                .orElse(ResponseEntity.notFound().build());
+        shipment.setStatus(newStatus);
+        Shipment updated = shipmentRepository.save(shipment);
+        String changedBy = jwt != null && jwt.getClaimAsString("preferred_username") != null
+                ? jwt.getClaimAsString("preferred_username")
+                : "usuario@rutaexpress.cl";
+        historyRepository.save(new ShipmentStatusHistory(
+                updated.getId(), updated.getTrackingCode(), previousStatus,
+                newStatus, changedBy));
+        eventPublisher.publishStatusChanged(updated, previousStatus);
+
+        return ResponseEntity.ok(updated);
     }
 }

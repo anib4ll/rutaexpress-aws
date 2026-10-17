@@ -15,6 +15,14 @@ interface AddressValidationResponse {
   message: string;
 }
 
+interface StatusHistoryItem {
+  id: number;
+  previousStatus: string | null;
+  currentStatus: string;
+  changedBy: string;
+  changedAt: string;
+}
+
 interface PendingAction {
   id: number;
   status: string;
@@ -113,6 +121,10 @@ export class ShipmentsComponent implements OnInit {
   // Modal
   isModalOpen = false;
   pendingAction: PendingAction | null = null;
+  isHistoryModalOpen = false;
+  selectedTrackingCode = '';
+  statusHistory: StatusHistoryItem[] = [];
+  isLoadingHistory = false;
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -378,15 +390,6 @@ export class ShipmentsComponent implements OnInit {
         confirmBtnText: 'Certificar Entrega',
         confirmBtnColor: '#22c55e'
       };
-    } else if (status === 'CREADO') {
-      this.pendingAction = {
-        id,
-        status,
-        title: 'Reversión a Bodega Central',
-        message: '¿Deseas devolver este paquete a estado de bodega (CREADO) por incidencia de transporte?',
-        confirmBtnText: 'Revertir a Bodega',
-        confirmBtnColor: '#64748b'
-      };
     }
     this.isModalOpen = true;
     this.cdr.detectChanges();
@@ -430,5 +433,44 @@ export class ShipmentsComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  async openHistory(id: number, trackingCode: string): Promise<void> {
+    const token = await this.getValidAccessToken();
+    if (!token) {
+      this.errorMessage = 'Sin credenciales válidas para consultar el historial.';
+      return;
+    }
+
+    this.selectedTrackingCode = trackingCode;
+    this.statusHistory = [];
+    this.isLoadingHistory = true;
+    this.isHistoryModalOpen = true;
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'ngrok-skip-browser-warning': 'true'
+    });
+    this.http.get<StatusHistoryItem[]>(
+      `${environment.apiConfig.uri}/shipments/${id}/history`, { headers }
+    ).subscribe({
+      next: (history) => {
+        this.statusHistory = history;
+        this.isLoadingHistory = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.isLoadingHistory = false;
+        this.isHistoryModalOpen = false;
+        this.errorMessage = `No se pudo consultar el historial (${err.status}).`;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  closeHistory(): void {
+    this.isHistoryModalOpen = false;
+    this.statusHistory = [];
+    this.cdr.detectChanges();
   }
 }

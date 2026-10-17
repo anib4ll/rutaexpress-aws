@@ -80,6 +80,20 @@ public class ShipmentController {
         return cleanResponse(upstream);
     }
 
+    @GetMapping("/{id}/history")
+    public ResponseEntity<String> getStatusHistory(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
+
+        ResponseEntity<String> upstream = restClient.get()
+                .uri("/{id}/history", id)
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<String> updateStatus(
             @PathVariable Long id,

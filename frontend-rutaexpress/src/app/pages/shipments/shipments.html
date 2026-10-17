@@ -239,6 +239,7 @@
             <span *ngIf="item.totalPrice == null">—</span>
           </td>
           <td class="actions-cell">
+            <div class="row-actions">
             <!-- CREADO: Despachar -->
             <button 
               *ngIf="item.status === 'CREADO'"
@@ -247,18 +248,12 @@
               Despachar
             </button>
 
-            <!-- EN_TRANSITO: Entregar o Revertir -->
-            <div *ngIf="item.status === 'EN_TRANSITO'" class="btn-group">
+            <!-- EN_TRANSITO: Entregar -->
+            <div *ngIf="item.status === 'EN_TRANSITO'">
               <button 
                 (click)="openStatusModal(item.id, 'ENTREGADO')" 
                 class="btn-action btn-deliver">
                 Entregar
-              </button>
-              <button 
-                (click)="openStatusModal(item.id, 'CREADO')" 
-                title="Regresar a bodega por equivocación"
-                class="btn-action btn-revert">
-                Revertir
               </button>
             </div>
 
@@ -266,6 +261,9 @@
             <span *ngIf="item.status === 'ENTREGADO'" class="completed-label">
               ✓ Concluido
             </span>
+            <button (click)="openHistory(item.id, item.trackingCode)"
+              class="btn-action btn-history">Historial</button>
+            </div>
           </td>
         </tr>
 
@@ -296,6 +294,39 @@
           class="btn-modal-confirm">
           {{ pendingAction?.confirmBtnText }}
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historial persistente de estados -->
+  <div *ngIf="isHistoryModalOpen" class="modal-backdrop" (click)="closeHistory()">
+    <div class="modal-dialog history-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header history-header">
+        <div>
+          <span class="form-badge">Trazabilidad</span>
+          <h3 class="modal-title">{{ selectedTrackingCode }}</h3>
+        </div>
+        <button type="button" (click)="closeHistory(); $event.stopPropagation()"
+          class="history-close" aria-label="Cerrar historial">×</button>
+      </div>
+
+      <p *ngIf="isLoadingHistory" class="history-loading">Consultando historial...</p>
+      <ol *ngIf="!isLoadingHistory" class="history-timeline">
+        <li *ngFor="let event of statusHistory">
+          <span class="history-dot"></span>
+          <div class="history-content">
+            <strong>{{ event.currentStatus }}</strong>
+            <span *ngIf="event.previousStatus">Desde {{ event.previousStatus }}</span>
+            <small>{{ event.changedAt | date:'dd/MM/yyyy HH:mm:ss' }}</small>
+            <small>Operador: {{ event.changedBy }}</small>
+          </div>
+        </li>
+      </ol>
+      <p *ngIf="!isLoadingHistory && statusHistory.length === 0" class="history-loading">
+        Este registro es anterior a la implementación del historial.
+      </p>
+      <div class="history-footer">
+        <button type="button" (click)="closeHistory()" class="btn-modal-cancel">Cerrar</button>
       </div>
     </div>
   </div>
