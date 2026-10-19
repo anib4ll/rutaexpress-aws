@@ -27,6 +27,15 @@ public class Shipment {
     @Column(name = "RECIPIENT_ADDRESS", nullable = false, length = 200)
     private String recipientAddress;
 
+    @Column(name = "RECIPIENT_NAME", length = 120)
+    private String recipientName;
+
+    @Column(name = "RECIPIENT_PHONE", length = 30)
+    private String recipientPhone;
+
+    @Column(name = "RECIPIENT_EMAIL", length = 150)
+    private String recipientEmail;
+
     @Column(name = "DESTINATION_COUNTRY", length = 60)
     private String destinationCountry;
 
@@ -106,6 +115,15 @@ public class Shipment {
 
     public String getRecipientAddress() { return recipientAddress; }
     public void setRecipientAddress(String recipientAddress) { this.recipientAddress = recipientAddress; }
+
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
+
+    public String getRecipientPhone() { return recipientPhone; }
+    public void setRecipientPhone(String recipientPhone) { this.recipientPhone = recipientPhone; }
+
+    public String getRecipientEmail() { return recipientEmail; }
+    public void setRecipientEmail(String recipientEmail) { this.recipientEmail = recipientEmail; }
 
     public String getDestinationCountry() { return destinationCountry; }
     public void setDestinationCountry(String destinationCountry) { this.destinationCountry = destinationCountry; }

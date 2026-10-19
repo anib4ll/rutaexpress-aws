@@ -42,6 +42,7 @@ public class ShipmentEventPublisher {
                 previousStatus,
                 shipment.getStatus(),
                 shipment.getSenderEmail(),
+                shipment.getRecipientEmail(),
                 Instant.now());
 
         rabbitTemplate.convertAndSend(

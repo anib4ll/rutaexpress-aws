@@ -34,6 +34,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/shipments/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/shipments/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasAnyRole("Shipment.Admin", "Admin")
                 .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasAnyRole("Shipment.Admin", "Admin")

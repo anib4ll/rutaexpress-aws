@@ -1,0 +1,42 @@
+<div class="tracking-page">
+  <section class="tracking-hero">
+    <span class="tracking-badge">Consulta pública</span>
+    <h1>Sigue tu envío</h1>
+    <p>Consulta el avance de tu encomienda sin iniciar sesión.</p>
+    <div class="public-search">
+      <input [(ngModel)]="trackingCode" maxlength="12"
+        placeholder="RTX-XXXXXXXX" (keyup.enter)="search()" />
+      <button (click)="search()" [disabled]="isLoading">
+        {{ isLoading ? 'Consultando...' : 'Consultar envío' }}
+      </button>
+    </div>
+    <p *ngIf="errorMessage" class="tracking-error">{{ errorMessage }}</p>
+  </section>
+
+  <section *ngIf="result" class="tracking-result">
+    <div class="tracking-result-header">
+      <div>
+        <span>Código de seguimiento</span>
+        <strong>{{ result.trackingCode }}</strong>
+      </div>
+      <span class="public-status" [ngClass]="result.status">{{ result.status }}</span>
+    </div>
+
+    <div class="public-details">
+      <div><span>Destino</span><strong>{{ result.destinationCommune || 'En procesamiento' }}<ng-container *ngIf="result.destinationRegion">, {{ result.destinationRegion }}</ng-container></strong></div>
+      <div><span>Modalidad</span><strong>{{ result.serviceType || 'No informada' }}</strong></div>
+      <div><span>Fecha de ingreso</span><strong>{{ result.createdAt | date:'dd/MM/yyyy HH:mm' }}</strong></div>
+    </div>
+
+    <h2>Historial del recorrido</h2>
+    <ol class="public-timeline">
+      <li *ngFor="let event of result.timeline">
+        <span class="timeline-marker"></span>
+        <div><strong>{{ event.status }}</strong><small>{{ event.occurredAt | date:'dd/MM/yyyy HH:mm:ss' }}</small></div>
+      </li>
+    </ol>
+    <p *ngIf="result.timeline.length === 0" class="tracking-note">
+      Este envío fue creado antes de habilitar el historial detallado.
+    </p>
+  </section>
+</div>

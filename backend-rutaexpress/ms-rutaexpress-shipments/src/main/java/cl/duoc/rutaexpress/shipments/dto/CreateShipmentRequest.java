@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Email;
 import java.math.BigDecimal;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -14,6 +15,21 @@ public record CreateShipmentRequest(
     @NotBlank(message = "La descripcion es obligatoria")
     @Size(max = 255, message = "La descripcion no puede superar 255 caracteres")
     String description,
+
+        @NotBlank(message = "El nombre del destinatario es obligatorio")
+        @Size(min = 3, max = 120, message = "El nombre debe contener entre 3 y 120 caracteres")
+        @Pattern(regexp = "^[\\p{L} .'-]+$", message = "El nombre contiene caracteres no permitidos")
+        String recipientName,
+
+        @NotBlank(message = "El telefono del destinatario es obligatorio")
+        @Pattern(regexp = "^\\+?[0-9 ]{8,16}$", message = "Ingresa un telefono valido")
+        String recipientPhone,
+
+        @NotBlank(message = "El correo del destinatario es obligatorio")
+        @Email(message = "Ingresa un correo valido")
+        @Size(max = 150, message = "El correo no puede superar 150 caracteres")
+        String recipientEmail,
+
         @NotBlank(message = "El pais es obligatorio")
         String country,
 

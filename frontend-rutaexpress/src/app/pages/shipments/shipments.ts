@@ -49,6 +49,9 @@ export class ShipmentsComponent implements OnInit {
   shipmentsData: any[] = [];
   errorMessage = '';
   newDescription = '';
+  recipientName = '';
+  recipientPhone = '';
+  recipientEmail = '';
   readonly regions = CHILE_REGIONS;
   readonly country = 'Chile';
   selectedRegion = '';
@@ -101,6 +104,12 @@ export class ShipmentsComponent implements OnInit {
       this.selectedRegion && this.selectedCommune &&
       this.street.trim().length >= 3 && /^[0-9]{1,6}[A-Za-z]?$/.test(this.streetNumber.trim())
     );
+  }
+
+  get recipientFieldsValid(): boolean {
+    return this.recipientName.trim().length >= 3 &&
+      /^\+?[0-9 ]{8,16}$/.test(this.recipientPhone.trim()) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.recipientEmail.trim());
   }
 
   onRegionChange(): void {
@@ -162,7 +171,10 @@ export class ShipmentsComponent implements OnInit {
         !term ||
         item.trackingCode?.toLowerCase().includes(term) ||
         item.description?.toLowerCase().includes(term) ||
-        item.senderEmail?.toLowerCase().includes(term);
+        item.senderEmail?.toLowerCase().includes(term) ||
+        item.recipientName?.toLowerCase().includes(term) ||
+        item.recipientEmail?.toLowerCase().includes(term) ||
+        item.recipientPhone?.toLowerCase().includes(term);
 
       const createdAt = item.createdAt ? new Date(item.createdAt) : null;
       const from = this.dateFrom ? new Date(`${this.dateFrom}T00:00:00`) : null;
@@ -185,6 +197,13 @@ export class ShipmentsComponent implements OnInit {
 
   setFilter(status: 'TODOS' | 'CREADO' | 'EN_TRANSITO' | 'ENTREGADO'): void {
     this.currentFilter = status;
+  }
+
+  setFilterAndScroll(status: 'TODOS' | 'CREADO' | 'EN_TRANSITO' | 'ENTREGADO'): void {
+    this.setFilter(status);
+    this.cdr.detectChanges();
+    setTimeout(() => document.getElementById('shipments-table')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   }
 
   clearFilters(): void {
@@ -297,9 +316,10 @@ export class ShipmentsComponent implements OnInit {
   }
 
   async createShipment(): Promise<void> {
-    if (!this.newDescription.trim() || !this.addressValidated || !this.weightKg ||
+    if (!this.newDescription.trim() || !this.recipientFieldsValid ||
+        !this.addressValidated || !this.weightKg ||
         this.weightKg < 0.1 || this.weightKg > 500 || this.isSubmitting) {
-      this.errorMessage = 'Completa los datos del paquete y valida la dirección de destino.';
+      this.errorMessage = 'Completa los datos del destinatario, del paquete y valida la dirección.';
       return;
     }
 
@@ -312,6 +332,9 @@ export class ShipmentsComponent implements OnInit {
     this.isSubmitting = true;
     const newShipment = {
       description: this.newDescription.trim(),
+      recipientName: this.recipientName.trim(),
+      recipientPhone: this.recipientPhone.trim(),
+      recipientEmail: this.recipientEmail.trim().toLowerCase(),
       country: this.country,
       region: this.selectedRegion,
       commune: this.selectedCommune,
@@ -333,6 +356,9 @@ export class ShipmentsComponent implements OnInit {
     this.http.post(`${environment.apiConfig.uri}/shipments`, newShipment, { headers }).subscribe({
       next: () => {
         this.newDescription = '';
+        this.recipientName = '';
+        this.recipientPhone = '';
+        this.recipientEmail = '';
         this.selectedRegion = '';
         this.selectedCommune = '';
         this.street = '';

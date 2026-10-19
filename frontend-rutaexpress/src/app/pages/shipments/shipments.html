@@ -12,26 +12,30 @@
   </header>
 
   <section class="summary-grid" aria-label="Resumen operacional">
-    <article class="summary-card total">
+    <button type="button" class="summary-card total" [class.active]="currentFilter === 'TODOS'"
+      (click)="setFilterAndScroll('TODOS')">
       <span class="summary-label">Total de envíos</span>
       <strong>{{ shipmentsData.length }}</strong>
       <small>Registros visibles</small>
-    </article>
-    <article class="summary-card created">
+    </button>
+    <button type="button" class="summary-card created" [class.active]="currentFilter === 'CREADO'"
+      (click)="setFilterAndScroll('CREADO')">
       <span class="summary-label">En bodega</span>
       <strong>{{ countByStatus('CREADO') }}</strong>
       <small>Pendientes de despacho</small>
-    </article>
-    <article class="summary-card transit">
+    </button>
+    <button type="button" class="summary-card transit" [class.active]="currentFilter === 'EN_TRANSITO'"
+      (click)="setFilterAndScroll('EN_TRANSITO')">
       <span class="summary-label">En tránsito</span>
       <strong>{{ countByStatus('EN_TRANSITO') }}</strong>
       <small>Despachos activos</small>
-    </article>
-    <article class="summary-card delivered">
+    </button>
+    <button type="button" class="summary-card delivered" [class.active]="currentFilter === 'ENTREGADO'"
+      (click)="setFilterAndScroll('ENTREGADO')">
       <span class="summary-label">Entregados</span>
       <strong>{{ countByStatus('ENTREGADO') }}</strong>
       <small>Operaciones finalizadas</small>
-    </article>
+    </button>
   </section>
 
   <!-- Notificación de Errores -->
@@ -50,6 +54,29 @@
       <h3 class="form-title">Registrar Nueva Encomienda</h3>
     </div>
     <div class="form-grid address-form-grid">
+      <div class="form-section-title">
+        <strong>Datos del destinatario</strong>
+        <span>Información privada utilizada para coordinar y notificar la entrega.</span>
+      </div>
+      <div class="input-wrapper recipient-name-field">
+        <label for="recipient-name">Nombre completo</label>
+        <input id="recipient-name" type="text" [(ngModel)]="recipientName"
+          maxlength="120" placeholder="Ej: Camila González" class="custom-input" />
+      </div>
+      <div class="input-wrapper">
+        <label for="recipient-phone">Teléfono</label>
+        <input id="recipient-phone" type="tel" [(ngModel)]="recipientPhone"
+          maxlength="17" placeholder="Ej: +56 912345678" class="custom-input" />
+      </div>
+      <div class="input-wrapper recipient-email-field">
+        <label for="recipient-email">Correo para notificaciones</label>
+        <input id="recipient-email" type="email" [(ngModel)]="recipientEmail"
+          maxlength="150" placeholder="cliente@correo.cl" class="custom-input" />
+      </div>
+      <div class="form-section-title package-section-title">
+        <strong>Datos de la encomienda</strong>
+        <span>Características utilizadas para calcular tarifa y vehículo.</span>
+      </div>
       <div class="input-wrapper description-field">
         <label for="shipment-description">Descripción del contenido</label>
         <input 
@@ -146,7 +173,7 @@
       </div>
       <button 
         (click)="createShipment()" 
-        [disabled]="isSubmitting || !newDescription.trim() || !addressValidated || !weightKg || weightKg < 0.1 || weightKg > 500"
+        [disabled]="isSubmitting || !newDescription.trim() || !recipientFieldsValid || !addressValidated || !weightKg || weightKg < 0.1 || weightKg > 500"
         class="btn-submit">
         <span>{{ isSubmitting ? 'Guardando...' : '+ Ingresar Encomienda' }}</span>
       </button>
@@ -186,7 +213,7 @@
       <input 
         type="text" 
         [(ngModel)]="searchTerm" 
-        placeholder="Filtrar por Tracking, detalle o remitente..." 
+        placeholder="Tracking, detalle, destinatario o contacto..."
         class="table-search-input"
       />
       <button *ngIf="hasActiveFilters" (click)="clearFilters()" class="btn-clear">
@@ -242,7 +269,7 @@
   </section>
 
   <!-- Tabla de Datos -->
-  <div class="table-wrapper">
+  <div id="shipments-table" class="table-wrapper">
     <table class="custom-table">
       <thead>
         <tr>
@@ -251,7 +278,7 @@
           <th>Detalle de Encomienda</th>
           <th>Destino</th>
           <th style="width: 140px;">Estado</th>
-          <th>Remitente</th>
+          <th>Destinatario</th>
           <th style="width: 120px;">Ingreso</th>
           <th style="width: 115px;">Tarifa</th>
           <th style="width: 180px; text-align: center;">Acciones Operativas</th>
@@ -276,7 +303,9 @@
             </span>
           </td>
           <td class="sender-cell">
-            {{ item.senderEmail }}
+            <strong>{{ item.recipientName || 'Registro anterior' }}</strong>
+            <small *ngIf="item.recipientEmail">{{ item.recipientEmail }}</small>
+            <small *ngIf="item.recipientPhone">{{ item.recipientPhone }}</small>
           </td>
           <td class="date-cell">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
           <td class="price-cell">

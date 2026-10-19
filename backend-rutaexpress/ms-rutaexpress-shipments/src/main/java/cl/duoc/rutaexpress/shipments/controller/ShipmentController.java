@@ -108,6 +108,10 @@ public class ShipmentController {
                 addressResult.formattedAddress()
         );
 
+        shipment.setRecipientName(request.recipientName().trim());
+        shipment.setRecipientPhone(request.recipientPhone().replaceAll("\\s+", " ").trim());
+        shipment.setRecipientEmail(request.recipientEmail().trim().toLowerCase());
+
         shipment.setDestinationCountry(request.country());
         shipment.setDestinationRegion(request.region());
         shipment.setDestinationCommune(request.commune());

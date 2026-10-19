@@ -11,14 +11,21 @@
     </div>
 
     <nav class="nav-links">
-      <a 
+      <a
         routerLink="/" 
         routerLinkActive="active-link" 
         [routerLinkActiveOptions]="{ exact: true }" 
         class="nav-item">
         Inicio
       </a>
-      <a 
+      <a
+        routerLink="/tracking"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Seguimiento
+      </a>
+      <a
+        *ngIf="isLoggedIn"
         routerLink="/shipments" 
         routerLinkActive="active-link" 
         class="nav-item">
@@ -31,8 +38,11 @@
         <span class="online-dot"></span>
         <span class="user-name">{{ userName }}</span>
       </div>
-      <button (click)="logout()" class="btn-logout">
+      <button type="button" *ngIf="isLoggedIn" (click)="logout()" class="btn-logout">
         Cerrar Sesión
+      </button>
+      <button type="button" *ngIf="!isLoggedIn" (click)="login()" class="btn-login">
+        Acceso operadores
       </button>
     </div>
   </div>

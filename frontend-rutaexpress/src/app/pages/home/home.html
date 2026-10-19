@@ -1,67 +1,81 @@
 <div class="home-wrapper">
-  <!-- Banner Operativo con Buscador Rápido -->
   <section class="hero-section">
     <div class="hero-overlay"></div>
     <div class="hero-content">
-      <span class="hero-badge">Centro de Operaciones Logísticas</span>
-      <h1 class="hero-title">Control de Flota y Gestión de Envíos</h1>
+      <span class="hero-badge">Logística segura y trazable</span>
+      <h1 class="hero-title">Tus envíos, acompañados en cada etapa</h1>
       <p class="hero-subtitle">
-        Búsqueda rápida por código de tracking, monitoreo de encomiendas en tránsito y administración del flujo de despacho en bodega.
+        RutaExpress conecta el seguimiento público de clientes con una operación interna
+        segura, trazable y respaldada en la nube.
       </p>
-
-      <!-- Buscador por Tracking -->
-      <div class="tracking-search-box">
-        <input 
-          type="text" 
-          [(ngModel)]="trackingInput"
-          placeholder="Buscar por Tracking Code (ej: RTX-EE54BCDC)..."
-          (keyup.enter)="searchShipment()"
-        />
-        <button (click)="searchShipment()" class="btn-track">Buscar Encomienda</button>
-      </div>
-      <span *ngIf="searchNotice" class="search-alert">{{ searchNotice }}</span>
     </div>
   </section>
 
-  <!-- Módulos de Acceso Operativo Directo (Filtran la tabla directamente) -->
-  <section class="functional-grid">
-    <!-- En Bodega -->
-    <article class="service-card" (click)="filterByStatus('CREADO')">
+  <section class="functional-grid" aria-label="Características de RutaExpress">
+    <article class="service-card">
       <div class="card-img-wrap">
-        <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80" alt="Almacén de carga" />
-        <span class="service-tag created">Bodega Central</span>
+        <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=700&q=80"
+          alt="Centro de distribución logística" />
+        <span class="service-tag created">Cobertura</span>
       </div>
       <div class="card-content">
-        <h3>Envíos por Despachar</h3>
-        <p>Encomiendas recepcionadas en bodega central a la espera de ser asignadas a un móvil de transporte.</p>
-        <span class="card-action-link">Ver paquetes en bodega →</span>
+        <h3>Conectamos Chile</h3>
+        <p>Gestionamos encomiendas con destinos estructurados por región y comuna a lo largo del país.</p>
+        <span class="card-action-link">Cobertura nacional</span>
       </div>
     </article>
+    <article class="service-card">
+      <div class="card-img-wrap">
+        <img src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=700&q=80"
+          alt="Protección digital de información" />
+        <span class="service-tag transit">Seguridad</span>
+      </div>
+      <div class="card-content">
+        <h3>Datos protegidos</h3>
+        <p>La gestión interna exige identidad autorizada y el seguimiento público nunca expone información personal.</p>
+        <span class="card-action-link transit-link">Acceso seguro con Entra ID</span>
+      </div>
+    </article>
+    <article class="service-card">
+      <div class="card-img-wrap">
+        <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=700&q=80"
+          alt="Vehículo de reparto en ruta" />
+        <span class="service-tag delivered">Trazabilidad</span>
+      </div>
+      <div class="card-content">
+        <h3>Seguimiento por etapas</h3>
+        <p>Cada creación, despacho y entrega queda registrada para mantener informado al destinatario.</p>
+        <span class="card-action-link delivered-link">Historial verificable</span>
+      </div>
+    </article>
+  </section>
 
-    <!-- En Ruta -->
-    <article class="service-card" (click)="filterByStatus('EN_TRANSITO')">
-      <div class="card-img-wrap">
-        <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80" alt="Flota en reparto" />
-        <span class="service-tag transit">Rutas Activas</span>
+  <section class="about-section">
+    <div class="about-image-wrap">
+      <img
+        src="https://images.unsplash.com/photo-1616401784845-180882ba9ba8?auto=format&fit=crop&w=1000&q=85"
+        alt="Equipo logístico preparando una operación de transporte" />
+      <span class="about-image-label">Operación conectada</span>
+    </div>
+    <div class="about-content">
+      <span class="about-eyebrow">Sobre nosotros</span>
+      <h2>Logística cercana, operación confiable</h2>
+      <p>
+        RutaExpress nace para simplificar la administración de encomiendas y entregar
+        visibilidad durante todo su recorrido. Nuestra plataforma reúne en un mismo lugar
+        el ingreso de órdenes, la validación de destinos, el control de estados y el
+        seguimiento público para destinatarios.
+      </p>
+      <p>
+        Combinamos una operación protegida mediante identidad corporativa con trazabilidad
+        persistente y notificaciones basadas en eventos. Así, cada despacho puede ser
+        consultado, auditado y acompañado desde su recepción hasta la entrega final.
+      </p>
+      <div class="about-values">
+        <span>✓ Cobertura nacional</span>
+        <span>✓ Información protegida</span>
+        <span>✓ Estados verificables</span>
       </div>
-      <div class="card-content">
-        <h3>Flota en Tránsito</h3>
-        <p>Unidades de transporte activas en distribución regional. Control de ruta y reporte de entregas.</p>
-        <span class="card-action-link transit-link">Ver envíos en ruta →</span>
-      </div>
-    </article>
-
-    <!-- Entregados / Historial -->
-    <article class="service-card" (click)="filterByStatus('ENTREGADO')">
-      <div class="card-img-wrap">
-        <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80" alt="Control de entregas" />
-        <span class="service-tag delivered">Cerrados</span>
-      </div>
-      <div class="card-content">
-        <h3>Historial de Entregas</h3>
-        <p>Registro consolidado de pedidos con entrega finalizada y certificada en destino.</p>
-        <span class="card-action-link delivered-link">Ver entregas completadas →</span>
-      </div>
-    </article>
+    </div>
   </section>
 </div>

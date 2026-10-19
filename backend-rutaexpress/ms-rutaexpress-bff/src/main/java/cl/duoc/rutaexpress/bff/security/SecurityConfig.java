@@ -38,6 +38,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/shipments/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/shipments/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasRole("Shipment.Admin")
                 .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasRole("Shipment.Admin")
@@ -54,10 +55,12 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(List.of(
+            "http://localhost",
+            "http://127.0.0.1",
             "http://localhost:4200",
             "http://127.0.0.1:4200",
             "https://*.cloudfront.net",
-            "https://13-223-254-204.sslip.io"
+            "https://*.sslip.io"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(List.of("*"));

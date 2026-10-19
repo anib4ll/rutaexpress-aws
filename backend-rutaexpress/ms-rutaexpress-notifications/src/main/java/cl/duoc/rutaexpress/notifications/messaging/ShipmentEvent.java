@@ -11,5 +11,6 @@ public record ShipmentEvent(
         String previousStatus,
         String currentStatus,
         String senderEmail,
+        String recipientEmail,
         Instant occurredAt) {
 }

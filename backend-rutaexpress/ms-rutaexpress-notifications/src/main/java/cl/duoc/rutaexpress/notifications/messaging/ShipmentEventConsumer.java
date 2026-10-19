@@ -35,6 +35,7 @@ public class ShipmentEventConsumer {
             containerFactory = "manualAckListenerFactory")
     public void consume(ShipmentEvent event, Message message, Channel channel) throws IOException {
         long deliveryTag = message.getMessageProperties().getDeliveryTag();
+        String notificationEmail = notificationEmail(event);
 
         try {
             retryTemplate.execute(context -> {
@@ -56,7 +57,7 @@ public class ShipmentEventConsumer {
                     event.eventType(),
                     event.trackingCode(),
                     event.currentStatus(),
-                    event.senderEmail());
+                    notificationEmail);
         } catch (Exception exception) {
             log.error(
                     "Reintentos agotados. NACK sin requeue; evento enviado a DLQ: eventId={}, trackingCode={}",
@@ -73,9 +74,10 @@ public class ShipmentEventConsumer {
         }
 
         if (!auditRepository.existsByEventId(event.eventId())) {
+            String notificationEmail = notificationEmail(event);
             auditRepository.save(new NotificationAudit(
                     event.eventId(), event.eventType(), event.shipmentId(), event.trackingCode(),
-                    event.previousStatus(), event.currentStatus(), event.senderEmail(), event.occurredAt()));
+                    event.previousStatus(), event.currentStatus(), notificationEmail, event.occurredAt()));
         }
 
         log.info(
@@ -83,6 +85,12 @@ public class ShipmentEventConsumer {
                 event.eventType(),
                 event.trackingCode(),
                 event.currentStatus(),
-                event.senderEmail());
+                notificationEmail(event));
+    }
+
+    private String notificationEmail(ShipmentEvent event) {
+        return event.recipientEmail() != null && !event.recipientEmail().isBlank()
+                ? event.recipientEmail()
+                : event.senderEmail();
     }
 }
