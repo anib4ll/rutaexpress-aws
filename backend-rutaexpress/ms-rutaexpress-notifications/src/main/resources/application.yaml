@@ -33,6 +33,11 @@ spring:
         spring.json.trusted.packages: cl.duoc.rutaexpress.notifications.messaging
         spring.json.value.default.type: cl.duoc.rutaexpress.notifications.messaging.ShipmentEvent
         spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
     listener:
       ack-mode: manual_immediate
 
@@ -44,5 +49,6 @@ rutaexpress:
   kafka:
     topics:
       shipment-events: ${KAFKA_SHIPMENT_EVENTS_TOPIC:rutaexpress.shipments.events.v1}
+      shipment-events-dlt: ${KAFKA_SHIPMENT_EVENTS_DLT_TOPIC:rutaexpress.shipments.events.dlt.v1}
   notifications:
     simulate-failure: ${NOTIFICATIONS_SIMULATE_FAILURE:false}

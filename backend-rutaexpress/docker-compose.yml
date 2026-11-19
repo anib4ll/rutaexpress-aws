@@ -119,6 +119,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_NOTIFICATIONS_GROUP_ID: rutaexpress-notifications-v1
       KAFKA_SHIPMENT_EVENTS_TOPIC: rutaexpress.shipments.events.v1
+      KAFKA_SHIPMENT_EVENTS_DLT_TOPIC: rutaexpress.shipments.events.dlt.v1
       NOTIFICATIONS_SIMULATE_FAILURE: ${NOTIFICATIONS_SIMULATE_FAILURE:-false}
       JAVA_TOOL_OPTIONS: -Xms96m -Xmx192m
     depends_on:
