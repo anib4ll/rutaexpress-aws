@@ -21,11 +21,28 @@ spring:
       simple:
         acknowledge-mode: manual
         prefetch: 1
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_NOTIFICATIONS_GROUP_ID:rutaexpress-notifications-v1}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: cl.duoc.rutaexpress.notifications.messaging
+        spring.json.value.default.type: cl.duoc.rutaexpress.notifications.messaging.ShipmentEvent
+        spring.json.use.type.headers: false
+    listener:
+      ack-mode: manual_immediate
 
 logging:
   level:
     cl.duoc.rutaexpress.notifications: INFO
 
 rutaexpress:
+  kafka:
+    topics:
+      shipment-events: ${KAFKA_SHIPMENT_EVENTS_TOPIC:rutaexpress.shipments.events.v1}
   notifications:
     simulate-failure: ${NOTIFICATIONS_SIMULATE_FAILURE:false}
