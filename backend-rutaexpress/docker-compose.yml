@@ -63,6 +63,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LOG_RETENTION_HOURS: 168
       KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
@@ -92,12 +93,15 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-rutaexpress}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:?Configura GEOAPIFY_API_KEY en el archivo .env}
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx320m
     depends_on:
       database:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     networks: [rutaexpress]
 

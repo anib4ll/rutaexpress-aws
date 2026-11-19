@@ -53,6 +53,12 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- Streaming de eventos con Apache Kafka -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <!-- Seguridad y Resource Server JWT -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
