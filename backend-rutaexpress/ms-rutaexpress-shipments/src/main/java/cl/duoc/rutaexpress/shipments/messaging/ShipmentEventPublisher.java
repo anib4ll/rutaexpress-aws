@@ -1,7 +1,6 @@
 package cl.duoc.rutaexpress.shipments.messaging;
 
 import cl.duoc.rutaexpress.shipments.model.Shipment;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -10,10 +9,14 @@ import java.util.UUID;
 @Service
 public class ShipmentEventPublisher {
 
-    private final RabbitTemplate rabbitTemplate;
+    private final RabbitShipmentEventPublisher rabbitPublisher;
+    private final KafkaShipmentEventPublisher kafkaPublisher;
 
-    public ShipmentEventPublisher(RabbitTemplate rabbitTemplate) {
-        this.rabbitTemplate = rabbitTemplate;
+    public ShipmentEventPublisher(
+            RabbitShipmentEventPublisher rabbitPublisher,
+            KafkaShipmentEventPublisher kafkaPublisher) {
+        this.rabbitPublisher = rabbitPublisher;
+        this.kafkaPublisher = kafkaPublisher;
     }
 
     public void publishCreated(Shipment shipment) {
@@ -45,9 +48,7 @@ public class ShipmentEventPublisher {
                 shipment.getRecipientEmail(),
                 Instant.now());
 
-        rabbitTemplate.convertAndSend(
-                RabbitTopology.SHIPMENTS_EXCHANGE,
-                routingKey,
-                event);
+        rabbitPublisher.publish(routingKey, event);
+        kafkaPublisher.publish(event);
     }
 }
