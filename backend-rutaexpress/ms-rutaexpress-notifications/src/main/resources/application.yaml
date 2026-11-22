@@ -50,5 +50,7 @@ rutaexpress:
     topics:
       shipment-events: ${KAFKA_SHIPMENT_EVENTS_TOPIC:rutaexpress.shipments.events.v1}
       shipment-events-dlt: ${KAFKA_SHIPMENT_EVENTS_DLT_TOPIC:rutaexpress.shipments.events.dlt.v1}
+    groups:
+      dead-letter-monitor: ${KAFKA_NOTIFICATIONS_DLT_GROUP_ID:rutaexpress-notifications-dlt-monitor-v1}
   notifications:
     simulate-failure: ${NOTIFICATIONS_SIMULATE_FAILURE:false}

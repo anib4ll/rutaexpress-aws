@@ -1,6 +1,5 @@
 package cl.duoc.rutaexpress.notifications.messaging;
 
-import cl.duoc.rutaexpress.notifications.model.NotificationAudit;
 import cl.duoc.rutaexpress.notifications.repository.NotificationAuditRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,12 +23,23 @@ public class NotificationProcessor {
     }
 
     @Transactional
-    public synchronized boolean process(ShipmentEvent event, String source) {
+    public boolean process(ShipmentEvent event, String source) {
         if (simulateFailure) {
             throw new IllegalStateException("Fallo controlado para comprobar retry y DLT");
         }
 
-        if (auditRepository.existsByEventId(event.eventId())) {
+        String notificationEmail = notificationEmail(event);
+        int inserted = auditRepository.insertIfAbsent(
+                event.eventId(),
+                event.eventType(),
+                event.shipmentId(),
+                event.trackingCode(),
+                event.previousStatus(),
+                event.currentStatus(),
+                notificationEmail,
+                event.occurredAt());
+
+        if (inserted == 0) {
             log.info(
                     "Evento duplicado omitido: source={}, eventId={}, trackingCode={}",
                     source,
@@ -37,11 +47,6 @@ public class NotificationProcessor {
                     event.trackingCode());
             return false;
         }
-
-        String notificationEmail = notificationEmail(event);
-        auditRepository.save(new NotificationAudit(
-                event.eventId(), event.eventType(), event.shipmentId(), event.trackingCode(),
-                event.previousStatus(), event.currentStatus(), notificationEmail, event.occurredAt()));
 
         log.info(
                 "Notificacion procesada: source={}, eventType={}, trackingCode={}, status={}, email={}",

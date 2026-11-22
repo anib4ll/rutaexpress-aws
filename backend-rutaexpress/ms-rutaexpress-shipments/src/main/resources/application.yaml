@@ -66,13 +66,17 @@ rutaexpress:
       shipment-events:
         name: ${KAFKA_SHIPMENT_EVENTS_TOPIC:rutaexpress.shipments.events.v1}
         partitions: ${KAFKA_SHIPMENT_EVENTS_PARTITIONS:3}
-        replicas: ${KAFKA_SHIPMENT_EVENTS_REPLICAS:1}
+        replicas: ${KAFKA_SHIPMENT_EVENTS_REPLICAS:2}
         retention-ms: ${KAFKA_SHIPMENT_EVENTS_RETENTION_MS:604800000}
+        cleanup-policy: ${KAFKA_SHIPMENT_EVENTS_CLEANUP_POLICY:delete}
+        min-in-sync-replicas: ${KAFKA_SHIPMENT_EVENTS_MIN_ISR:1}
       dead-letter:
         name: ${KAFKA_SHIPMENT_EVENTS_DLT:rutaexpress.shipments.events.dlt.v1}
         partitions: ${KAFKA_SHIPMENT_EVENTS_DLT_PARTITIONS:3}
-        replicas: ${KAFKA_SHIPMENT_EVENTS_DLT_REPLICAS:1}
+        replicas: ${KAFKA_SHIPMENT_EVENTS_DLT_REPLICAS:2}
         retention-ms: ${KAFKA_SHIPMENT_EVENTS_DLT_RETENTION_MS:1209600000}
+        cleanup-policy: ${KAFKA_SHIPMENT_EVENTS_DLT_CLEANUP_POLICY:delete}
+        min-in-sync-replicas: ${KAFKA_SHIPMENT_EVENTS_DLT_MIN_ISR:1}
 
 geoapify:
   api-key: ${GEOAPIFY_API_KEY:}

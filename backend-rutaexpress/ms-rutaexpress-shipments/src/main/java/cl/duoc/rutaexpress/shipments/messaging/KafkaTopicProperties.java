@@ -11,6 +11,12 @@ public record KafkaTopicProperties(Topics topics) {
     ) {
     }
 
-    public record Topic(String name, int partitions, int replicas, long retentionMs) {
+    public record Topic(
+            String name,
+            int partitions,
+            int replicas,
+            long retentionMs,
+            String cleanupPolicy,
+            int minInSyncReplicas) {
     }
 }

@@ -30,6 +30,11 @@ public class KafkaTopicConfig {
                         TopicConfig.RETENTION_MS_CONFIG,
                         String.valueOf(topic.retentionMs())
                 )
+                .config(TopicConfig.CLEANUP_POLICY_CONFIG, topic.cleanupPolicy())
+                .config(
+                        TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
+                        String.valueOf(topic.minInSyncReplicas())
+                )
                 .build();
     }
 }

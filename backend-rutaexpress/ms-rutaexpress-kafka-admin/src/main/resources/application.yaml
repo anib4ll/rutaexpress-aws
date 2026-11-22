@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8091}
+
+spring:
+  application:
+    name: ms-rutaexpress-kafka-admin
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+rutaexpress:
+  kafka-admin:
+    operation-timeout-seconds: ${KAFKA_ADMIN_TIMEOUT_SECONDS:10}
+
+logging:
+  level:
+    cl.duoc.rutaexpress.kafkaadmin: INFO
