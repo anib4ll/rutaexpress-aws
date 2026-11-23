@@ -1,0 +1,106 @@
+<div class="dashboard-page">
+  <header class="dashboard-header">
+    <div>
+      <span class="eyebrow">Panel administrativo</span>
+      <h1>Rendimiento de RutaExpress</h1>
+      <p>Indicadores operativos y financieros calculados desde las encomiendas registradas.</p>
+    </div>
+    <section class="date-filters">
+      <label>Desde<input type="date" [(ngModel)]="dateFrom"></label>
+      <label>Hasta<input type="date" [(ngModel)]="dateTo"></label>
+      <button type="button" class="btn-filter" (click)="loadDashboard()" [disabled]="loading">Aplicar</button>
+      <button type="button" class="btn-clear" (click)="clearDates()" [disabled]="loading">Limpiar</button>
+    </section>
+  </header>
+
+  <div *ngIf="errorMessage" class="dashboard-message error">{{ errorMessage }}</div>
+  <div *ngIf="loading" class="dashboard-message">Calculando indicadores...</div>
+
+  <ng-container *ngIf="!loading && dashboard as data">
+    <section class="metric-grid">
+      <article class="metric-card primary"><span>Total de envíos</span><strong>{{ data.totalShipments }}</strong><small>Periodo seleccionado</small></article>
+      <article class="metric-card"><span>En bodega</span><strong>{{ data.createdShipments }}</strong><small>{{ data.unassignedShipments }} sin repartidor</small></article>
+      <article class="metric-card"><span>En tránsito</span><strong>{{ data.inTransitShipments }}</strong><small>Entregas activas</small></article>
+      <article class="metric-card success"><span>Entregados</span><strong>{{ data.deliveredShipments }}</strong><small>{{ data.deliveryRate | number:'1.1-1' }}% de cumplimiento</small></article>
+    </section>
+
+    <section class="financial-grid">
+      <article><span>Valor de servicios</span><strong>{{ data.registeredServiceValue | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong><small>Total registrado, no necesariamente cobrado</small></article>
+      <article><span>Valor entregado</span><strong>{{ data.deliveredServiceValue | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong><small>Servicios con entrega completada</small></article>
+      <article><span>Ticket promedio</span><strong>{{ data.averageTicket | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong><small>Valor promedio registrado</small></article>
+      <article><span>Tiempo promedio</span><strong>{{ data.averageDeliveryHours | number:'1.1-1' }} h</strong><small>Desde ingreso hasta entrega</small></article>
+    </section>
+
+    <section class="chart-grid">
+      <article class="panel volume-panel">
+        <div class="panel-heading"><h2>Volumen mensual de envíos</h2><span>Hasta 12 meses</span></div>
+        <div *ngIf="data.monthlyTrend.length" class="monthly-chart">
+          <div *ngFor="let month of data.monthlyTrend" class="month-column">
+            <div class="month-value">{{ month.count }}</div>
+            <div class="month-bar-area">
+              <div class="month-bar" [style.height]="monthlyBarHeight(month.count, data.monthlyTrend)"></div>
+            </div>
+            <strong>{{ month.label }}</strong>
+            <small>{{ month.registeredValue | currency:'CLP':'symbol-narrow':'1.0-0' }}</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel status-panel">
+        <div class="panel-heading"><h2>Composición por estado</h2><span>Situación actual</span></div>
+        <div class="donut-layout">
+          <div class="status-donut" [style.background]="statusDonut(data)">
+            <div><strong>{{ data.totalShipments }}</strong><span>envíos</span></div>
+          </div>
+          <div class="donut-legend">
+            <div><i class="created-dot"></i><span>En bodega</span><strong>{{ data.createdShipments }}</strong></div>
+            <div><i class="transit-dot"></i><span>En tránsito</span><strong>{{ data.inTransitShipments }}</strong></div>
+            <div><i class="delivered-dot"></i><span>Entregados</span><strong>{{ data.deliveredShipments }}</strong></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="analysis-grid">
+      <article class="panel">
+        <div class="panel-heading"><h2>Envíos por región</h2><span>{{ data.byRegion.length }} regiones</span></div>
+        <div *ngIf="data.byRegion.length; else noRegions" class="bar-list">
+          <div *ngFor="let item of data.byRegion" class="bar-item">
+            <div class="bar-label"><strong>{{ item.label }}</strong><span>{{ item.count }} envíos</span></div>
+            <div class="bar-track"><span [style.width]="barWidth(item.count, data.byRegion)"></span></div>
+            <small>{{ item.registeredValue | currency:'CLP':'symbol-narrow':'1.0-0' }}</small>
+          </div>
+        </div>
+        <ng-template #noRegions><p class="empty">No hay datos regionales para este periodo.</p></ng-template>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><h2>Modalidad de servicio</h2><span>Distribución comercial</span></div>
+        <div *ngIf="data.byServiceType.length; else noServices" class="service-list">
+          <div *ngFor="let item of data.byServiceType" class="service-item">
+            <div><strong>{{ item.label }}</strong><small>{{ item.count }} envíos</small></div>
+            <span>{{ item.registeredValue | currency:'CLP':'symbol-narrow':'1.0-0' }}</span>
+          </div>
+        </div>
+        <ng-template #noServices><p class="empty">No hay modalidades registradas.</p></ng-template>
+      </article>
+    </section>
+
+    <section class="panel courier-panel">
+      <div class="panel-heading"><h2>Rendimiento de repartidores</h2><span>Asignaciones del periodo</span></div>
+      <div class="table-scroll" *ngIf="data.courierPerformance.length; else noCouriers">
+        <table>
+          <thead><tr><th>Repartidor</th><th>Asignadas</th><th>Pendientes</th><th>En tránsito</th><th>Entregadas</th><th>Cumplimiento</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let courier of data.courierPerformance">
+              <td>{{ courier.email }}</td><td>{{ courier.assigned }}</td><td>{{ courier.pending }}</td>
+              <td>{{ courier.inTransit }}</td><td>{{ courier.delivered }}</td>
+              <td><strong>{{ courier.completionRate | number:'1.1-1' }}%</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noCouriers><p class="empty">No hay repartidores asignados en este periodo.</p></ng-template>
+    </section>
+  </ng-container>
+</div>

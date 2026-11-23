@@ -12,6 +12,7 @@ import cl.duoc.rutaexpress.shipments.repository.ShipmentStatusHistoryRepository;
 import cl.duoc.rutaexpress.shipments.service.GeoapifyAddressService;
 import cl.duoc.rutaexpress.shipments.service.ShippingPriceService;
 import cl.duoc.rutaexpress.shipments.service.ShippingPriceService.ShippingPrice;
+import cl.duoc.rutaexpress.shipments.service.ShipmentDashboardService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/shipments")
@@ -34,18 +37,36 @@ public class ShipmentController {
     private final ShipmentEventPublisher eventPublisher;
     private final GeoapifyAddressService addressService;
     private final ShippingPriceService priceService;
+    private final ShipmentDashboardService dashboardService;
 
     public ShipmentController(
             ShipmentRepository shipmentRepository,
             ShipmentStatusHistoryRepository historyRepository,
             ShipmentEventPublisher eventPublisher,
             GeoapifyAddressService addressService,
-            ShippingPriceService priceService) {
+            ShippingPriceService priceService,
+            ShipmentDashboardService dashboardService) {
         this.shipmentRepository = shipmentRepository;
         this.historyRepository = historyRepository;
         this.eventPublisher = eventPublisher;
         this.addressService = addressService;
         this.priceService = priceService;
+        this.dashboardService = dashboardService;
+    }
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getDashboard(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+
+        if (from != null && to != null && to.isBefore(from)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "La fecha final no puede ser anterior a la fecha inicial"
+            ));
+        }
+        return ResponseEntity.ok(dashboardService.buildDashboard(from, to));
     }
 
     @GetMapping

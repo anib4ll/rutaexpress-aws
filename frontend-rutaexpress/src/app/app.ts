@@ -26,6 +26,7 @@ export class AppComponent implements OnInit {
   profileName = '';
   canAccessShipments = false;
   canAccessDeliveries = false;
+  canAccessDashboard = false;
 
   ngOnInit(): void {
     // 1. Escuchar cuando el estado de interacción vuelva a None para refrescar la cuenta
@@ -72,6 +73,7 @@ export class AppComponent implements OnInit {
       this.canAccessShipments = roles.some((role) =>
         role === APPLICATION_ROLES.admin || role === APPLICATION_ROLES.operator);
       this.canAccessDeliveries = roles.includes(APPLICATION_ROLES.courier);
+      this.canAccessDashboard = roles.includes(APPLICATION_ROLES.admin);
       this.profileName = roles.includes(APPLICATION_ROLES.admin)
         ? 'Administrador'
         : roles.includes(APPLICATION_ROLES.operator)
@@ -83,6 +85,7 @@ export class AppComponent implements OnInit {
       this.authService.clearRoles();
       this.canAccessShipments = false;
       this.canAccessDeliveries = false;
+      this.canAccessDashboard = false;
       this.profileName = '';
     }
     this.cdr.detectChanges();

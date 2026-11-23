@@ -32,6 +32,13 @@
         Gestión de Envíos
       </a>
       <a
+        *ngIf="isLoggedIn && canAccessDashboard"
+        routerLink="/dashboard"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Dashboard
+      </a>
+      <a
         *ngIf="isLoggedIn && canAccessDeliveries"
         routerLink="/deliveries"
         routerLinkActive="active-link"

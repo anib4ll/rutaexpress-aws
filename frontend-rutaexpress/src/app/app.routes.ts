@@ -5,6 +5,7 @@ import { HomeComponent } from './pages/home/home';
 import { TrackingComponent } from './pages/tracking/tracking';
 import { AccessDeniedComponent } from './pages/access-denied/access-denied';
 import { DeliveriesComponent } from './pages/deliveries/deliveries';
+import { DashboardComponent } from './pages/dashboard/dashboard';
 import { roleGuard } from './security/role.guard';
 import { APPLICATION_ROLES } from './security/application-roles';
 
@@ -32,6 +33,14 @@ export const routes: Routes = [
     canActivate: [MsalGuard, roleGuard],
     data: {
       roles: [APPLICATION_ROLES.courier]
+    }
+  },
+  {
+    path: 'dashboard',
+    component: DashboardComponent,
+    canActivate: [MsalGuard, roleGuard],
+    data: {
+      roles: [APPLICATION_ROLES.admin]
     }
   },
   {

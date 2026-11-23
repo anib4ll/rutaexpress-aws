@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/shipments")
@@ -42,6 +43,29 @@ public class ShipmentController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
 
         ResponseEntity<String> upstream = restClient.get()
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<String> getDashboard(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
+
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/dashboard");
+        if (from != null && !from.isBlank()) {
+            uriBuilder.queryParam("from", from);
+        }
+        if (to != null && !to.isBlank()) {
+            uriBuilder.queryParam("to", to);
+        }
+
+        ResponseEntity<String> upstream = restClient.get()
+                .uri(uriBuilder.build().encode().toUriString())
                 .header(HttpHeaders.AUTHORIZATION, authHeader)
                 .retrieve()
                 .toEntity(String.class);
