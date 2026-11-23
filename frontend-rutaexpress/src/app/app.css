@@ -103,6 +103,20 @@
   font-weight: 600;
 }
 
+.user-identity {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.user-identity small {
+  color: #7dd3fc;
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
 .btn-logout {
   background: #ef4444;
   color: white;
@@ -117,6 +131,17 @@
 
 .btn-logout:hover {
   background: #dc2626;
+}
+
+.btn-login {
+  color: #fff;
+  background: #0284c7;
+  border: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .page-viewport {

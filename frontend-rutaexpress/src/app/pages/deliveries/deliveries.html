@@ -1,0 +1,53 @@
+<div class="deliveries-page">
+  <header class="deliveries-header">
+    <div>
+      <span class="eyebrow">Panel de repartidor</span>
+      <h1>Mis entregas</h1>
+      <p>Solo se muestran las encomiendas asignadas a tu cuenta.</p>
+    </div>
+    <button type="button" (click)="loadDeliveries()" [disabled]="loading">Actualizar</button>
+  </header>
+
+  <section class="delivery-summary">
+    <article><span>Asignadas</span><strong>{{ deliveries.length }}</strong></article>
+    <article><span>Pendientes</span><strong>{{ countByStatus('CREADO') }}</strong></article>
+    <article><span>En tránsito</span><strong>{{ countByStatus('EN_TRANSITO') }}</strong></article>
+    <article><span>Entregadas</span><strong>{{ countByStatus('ENTREGADO') }}</strong></article>
+  </section>
+
+  <div *ngIf="errorMessage" class="delivery-error">{{ errorMessage }}</div>
+  <p *ngIf="loading" class="delivery-state">Consultando entregas asignadas...</p>
+
+  <section *ngIf="!loading" class="delivery-list">
+    <article *ngFor="let delivery of deliveries" class="delivery-card">
+      <div class="delivery-title">
+        <div>
+          <span class="tracking">{{ delivery.trackingCode }}</span>
+          <h2>{{ delivery.recipientName }}</h2>
+        </div>
+        <span class="status" [ngClass]="delivery.status">{{ delivery.status }}</span>
+      </div>
+
+      <div class="delivery-details">
+        <div><span>Dirección</span><strong>{{ delivery.recipientAddress }}</strong></div>
+        <div><span>Contacto</span><strong>{{ delivery.recipientPhone }}</strong></div>
+        <div><span>Contenido</span><strong>{{ delivery.description }}</strong></div>
+        <div><span>Vehículo</span><strong>{{ delivery.assignedVehicle || 'Por coordinar' }}</strong></div>
+      </div>
+
+      <div class="delivery-footer">
+        <small>Asignada: {{ delivery.courierAssignedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+        <button *ngIf="nextStatus(delivery) as status" type="button"
+          (click)="updateStatus(delivery)" [disabled]="updatingId !== null">
+          {{ updatingId === delivery.id ? 'Actualizando...' : nextActionLabel(delivery) }}
+        </button>
+        <span *ngIf="delivery.status === 'ENTREGADO'" class="delivered-label">✓ Entrega completada</span>
+      </div>
+    </article>
+
+    <div *ngIf="deliveries.length === 0" class="empty-deliveries">
+      <h2>No tienes entregas asignadas</h2>
+      <p>Cuando un administrador te asigne una encomienda, aparecerá en este panel.</p>
+    </div>
+  </section>
+</div>

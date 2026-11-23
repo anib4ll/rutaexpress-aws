@@ -7,9 +7,36 @@
     </div>
     <div class="user-chip">
       <span class="user-indicator"></span>
-      <span>{{ idTokenClaims?.preferred_username || 'Operador en Línea' }}</span>
+      <span>{{ idTokenClaims?.preferred_username || 'Personal en línea' }} · {{ profileLabel }}</span>
     </div>
   </header>
+
+  <section class="summary-grid" aria-label="Resumen operacional">
+    <button type="button" class="summary-card total" [class.active]="currentFilter === 'TODOS'"
+      (click)="setFilterAndScroll('TODOS')">
+      <span class="summary-label">Total de envíos</span>
+      <strong>{{ shipmentsData.length }}</strong>
+      <small>Registros visibles</small>
+    </button>
+    <button type="button" class="summary-card created" [class.active]="currentFilter === 'CREADO'"
+      (click)="setFilterAndScroll('CREADO')">
+      <span class="summary-label">En bodega</span>
+      <strong>{{ countByStatus('CREADO') }}</strong>
+      <small>Pendientes de despacho</small>
+    </button>
+    <button type="button" class="summary-card transit" [class.active]="currentFilter === 'EN_TRANSITO'"
+      (click)="setFilterAndScroll('EN_TRANSITO')">
+      <span class="summary-label">En tránsito</span>
+      <strong>{{ countByStatus('EN_TRANSITO') }}</strong>
+      <small>Despachos activos</small>
+    </button>
+    <button type="button" class="summary-card delivered" [class.active]="currentFilter === 'ENTREGADO'"
+      (click)="setFilterAndScroll('ENTREGADO')">
+      <span class="summary-label">Entregados</span>
+      <strong>{{ countByStatus('ENTREGADO') }}</strong>
+      <small>Operaciones finalizadas</small>
+    </button>
+  </section>
 
   <!-- Notificación de Errores -->
   <div *ngIf="errorMessage" class="error-banner">
@@ -26,19 +53,127 @@
       <span class="form-badge">Ingreso a Bodega</span>
       <h3 class="form-title">Registrar Nueva Encomienda</h3>
     </div>
-    <div class="form-row">
+    <div class="form-grid address-form-grid">
+      <div class="form-section-title">
+        <strong>Datos del destinatario</strong>
+        <span>Información privada utilizada para coordinar y notificar la entrega.</span>
+      </div>
+      <div class="input-wrapper recipient-name-field">
+        <label for="recipient-name">Nombre completo</label>
+        <input id="recipient-name" type="text" [(ngModel)]="recipientName"
+          maxlength="120" placeholder="Ej: Camila González" class="custom-input" />
+      </div>
       <div class="input-wrapper">
+        <label for="recipient-phone">Teléfono</label>
+        <input id="recipient-phone" type="tel" [(ngModel)]="recipientPhone"
+          maxlength="17" placeholder="Ej: +56 912345678" class="custom-input" />
+      </div>
+      <div class="input-wrapper recipient-email-field">
+        <label for="recipient-email">Correo para notificaciones</label>
+        <input id="recipient-email" type="email" [(ngModel)]="recipientEmail"
+          maxlength="150" placeholder="cliente@correo.cl" class="custom-input" />
+      </div>
+      <div class="form-section-title package-section-title">
+        <strong>Datos de la encomienda</strong>
+        <span>Características utilizadas para calcular tarifa y vehículo.</span>
+      </div>
+      <div class="input-wrapper description-field">
+        <label for="shipment-description">Descripción del contenido</label>
         <input 
+          id="shipment-description"
           type="text" 
           [(ngModel)]="newDescription" 
-          placeholder="Detalle de la encomienda y destino (ej: Valparaíso Centro - Encomienda #402)..." 
+          placeholder="Ej: Documentos comerciales, paquete frágil..." 
           class="custom-input"
-          (keyup.enter)="createShipment()"
         />
+      </div>
+      <div class="input-wrapper">
+        <label for="package-type">Tipo de carga</label>
+        <select id="package-type" [(ngModel)]="packageType" class="custom-input">
+          <option value="DOCUMENTOS">Documentos</option>
+          <option value="PAQUETE">Paquete</option>
+          <option value="FRAGIL">Paquete frágil</option>
+          <option value="MUEBLES">Muebles o carga grande</option>
+        </select>
+      </div>
+      <div class="input-wrapper">
+        <label for="package-weight">Peso (kg)</label>
+        <input id="package-weight" type="number" [(ngModel)]="weightKg"
+          min="0.1" max="500" step="0.1" class="custom-input" />
+      </div>
+      <div class="input-wrapper">
+        <label for="service-type">Modalidad</label>
+        <select id="service-type" [(ngModel)]="serviceType" class="custom-input">
+          <option value="ESTANDAR">Estándar</option>
+          <option value="EXPRESS">Express (+40 %)</option>
+        </select>
+      </div>
+      <div class="price-preview">
+        <span>Vehículo sugerido</span>
+        <strong>{{ estimatedVehicle }}</strong>
+      </div>
+      <div class="input-wrapper">
+        <label for="destination-country">País</label>
+        <input
+          id="destination-country"
+          type="text"
+          [value]="country"
+          class="custom-input"
+          disabled
+        />
+      </div>
+      <div class="input-wrapper">
+        <label for="destination-region">Región</label>
+        <select id="destination-region" [(ngModel)]="selectedRegion"
+          (ngModelChange)="onRegionChange()" class="custom-input">
+          <option value="">Selecciona una región</option>
+          <option *ngFor="let region of regions" [value]="region.name">{{ region.name }}</option>
+        </select>
+      </div>
+      <div class="input-wrapper">
+        <label for="destination-commune">Comuna</label>
+        <select id="destination-commune" [(ngModel)]="selectedCommune"
+          (ngModelChange)="invalidateAddress()" [disabled]="!selectedRegion" class="custom-input">
+          <option value="">Selecciona una comuna</option>
+          <option *ngFor="let commune of communes" [value]="commune">{{ commune }}</option>
+        </select>
+      </div>
+      <div class="input-wrapper street-field">
+        <label for="destination-street">Calle o avenida</label>
+        <input id="destination-street" type="text" [(ngModel)]="street"
+          (ngModelChange)="invalidateAddress()" maxlength="120"
+          placeholder="Ej: Avenida Libertad" class="custom-input" />
+      </div>
+      <div class="input-wrapper number-field">
+        <label for="destination-number">Número</label>
+        <input id="destination-number" type="text" [(ngModel)]="streetNumber"
+          (ngModelChange)="invalidateAddress()" maxlength="7"
+          pattern="[0-9]{1,6}[A-Za-z]?" placeholder="1234" class="custom-input" />
+      </div>
+      <div class="input-wrapper reference-field">
+        <label for="destination-reference">Referencia (opcional)</label>
+        <input id="destination-reference" type="text" [(ngModel)]="addressReference"
+          maxlength="120" placeholder="Depto., oficina o indicación" class="custom-input" />
+      </div>
+      <button (click)="validateAddress()"
+        [disabled]="!addressFieldsComplete || isValidatingAddress"
+        class="btn-validate">
+        {{ isValidatingAddress ? 'Validando...' : 'Validar dirección' }}
+      </button>
+      <div *ngIf="addressValidationMessage" class="validation-result"
+        [class.valid]="addressValidated" [class.invalid]="!addressValidated">
+        <strong>{{ addressValidated ? '✓ Dirección válida' : 'Dirección no validada' }}</strong>
+        <span>{{ validatedAddress || addressValidationMessage }}</span>
+      </div>
+      <div class="price-summary">
+        <div><span>Subtotal</span><strong>{{ estimatedSubtotal | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <div><span>IVA (19 %)</span><strong>{{ estimatedTax | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <div class="price-total"><span>Total estimado</span><strong>{{ estimatedTotal | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong></div>
+        <small>El valor definitivo se recalcula de forma segura en el servidor.</small>
       </div>
       <button 
         (click)="createShipment()" 
-        [disabled]="isSubmitting || !newDescription.trim()"
+        [disabled]="isSubmitting || !newDescription.trim() || !recipientFieldsValid || !addressValidated || !weightKg || weightKg < 0.1 || weightKg > 500"
         class="btn-submit">
         <span>{{ isSubmitting ? 'Guardando...' : '+ Ingresar Encomienda' }}</span>
       </button>
@@ -78,25 +213,75 @@
       <input 
         type="text" 
         [(ngModel)]="searchTerm" 
-        placeholder="Filtrar por Tracking, detalle o remitente..." 
+        placeholder="Tracking, detalle, destinatario o contacto..."
         class="table-search-input"
       />
-      <button *ngIf="searchTerm || currentFilter !== 'TODOS'" (click)="clearFilters()" class="btn-clear">
+      <button *ngIf="hasActiveFilters" (click)="clearFilters()" class="btn-clear">
         Limpiar Filtros
       </button>
     </div>
   </div>
 
+  <section class="advanced-filters" aria-label="Filtros avanzados de envíos">
+    <div class="filter-field">
+      <label for="date-from">Desde</label>
+      <input id="date-from" type="date" [(ngModel)]="dateFrom" />
+    </div>
+    <div class="filter-field">
+      <label for="date-to">Hasta</label>
+      <input id="date-to" type="date" [(ngModel)]="dateTo" />
+    </div>
+    <div class="filter-field">
+      <label for="filter-region">Región</label>
+      <select id="filter-region" [(ngModel)]="filterRegion" (ngModelChange)="onFilterRegionChange()">
+        <option value="">Todas</option>
+        <option *ngFor="let region of regions" [value]="region.name">{{ region.name }}</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-commune">Comuna</label>
+      <select id="filter-commune" [(ngModel)]="filterCommune" [disabled]="!filterRegion">
+        <option value="">Todas</option>
+        <option *ngFor="let commune of filterCommunes" [value]="commune">{{ commune }}</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-package">Carga</label>
+      <select id="filter-package" [(ngModel)]="filterPackageType">
+        <option value="">Todas</option>
+        <option value="DOCUMENTOS">Documentos</option>
+        <option value="PAQUETE">Paquete</option>
+        <option value="FRAGIL">Frágil</option>
+        <option value="MUEBLES">Muebles</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="filter-service">Modalidad</label>
+      <select id="filter-service" [(ngModel)]="filterServiceType">
+        <option value="">Todas</option>
+        <option value="ESTANDAR">Estándar</option>
+        <option value="EXPRESS">Express</option>
+      </select>
+    </div>
+    <div class="filter-result-count">
+      Mostrando <strong>{{ filteredShipments.length }}</strong> de {{ shipmentsData.length }} envíos
+    </div>
+  </section>
+
   <!-- Tabla de Datos -->
-  <div class="table-wrapper">
+  <div id="shipments-table" class="table-wrapper">
     <table class="custom-table">
       <thead>
         <tr>
           <th style="width: 60px;">ID</th>
           <th style="width: 150px;">Tracking Code</th>
           <th>Detalle de Encomienda</th>
+          <th>Destino</th>
           <th style="width: 140px;">Estado</th>
-          <th>Remitente</th>
+          <th>Destinatario</th>
+          <th style="width: 120px;">Ingreso</th>
+          <th style="width: 115px;">Tarifa</th>
+          <th style="width: 230px;">Repartidor asignado</th>
           <th style="width: 180px; text-align: center;">Acciones Operativas</th>
         </tr>
       </thead>
@@ -106,36 +291,61 @@
           <td>
             <span class="tracking-tag">{{ item.trackingCode }}</span>
           </td>
-          <td class="desc-cell">{{ item.description }}</td>
+          <td class="desc-cell">
+            {{ item.description }}
+            <small class="package-meta" *ngIf="item.packageType">
+              {{ item.packageType }} · {{ item.weightKg }} kg · {{ item.assignedVehicle }}
+            </small>
+          </td>
+          <td class="address-cell">{{ item.recipientAddress }}</td>
           <td>
             <span class="status-badge" [ngClass]="item.status">
               {{ item.status }}
             </span>
           </td>
           <td class="sender-cell">
-            {{ item.senderEmail }}
+            <strong>{{ item.recipientName || 'Registro anterior' }}</strong>
+            <small *ngIf="item.recipientEmail">{{ item.recipientEmail }}</small>
+            <small *ngIf="item.recipientPhone">{{ item.recipientPhone }}</small>
+          </td>
+          <td class="date-cell">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="price-cell">
+            <strong *ngIf="item.totalPrice != null">{{ item.totalPrice | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong>
+            <small *ngIf="item.serviceType">{{ item.serviceType }}</small>
+            <span *ngIf="item.totalPrice == null">—</span>
+          </td>
+          <td class="courier-cell">
+            <strong *ngIf="item.assignedCourierEmail">{{ item.assignedCourierEmail }}</strong>
+            <span *ngIf="!item.assignedCourierEmail" class="courier-unassigned">Sin asignar</span>
+            <div *ngIf="canManageStatus && item.status === 'CREADO'" class="courier-assignment">
+              <input
+                type="email"
+                [(ngModel)]="courierEmails[item.id]"
+                [placeholder]="item.assignedCourierEmail || 'repartidor@empresa.cl'"
+                aria-label="Correo del repartidor">
+              <button type="button" class="btn-assign-courier"
+                (click)="assignCourier(item)"
+                [disabled]="assigningCourierId !== null">
+                {{ assigningCourierId === item.id ? 'Asignando...' : (item.assignedCourierEmail ? 'Reasignar' : 'Asignar') }}
+              </button>
+            </div>
           </td>
           <td class="actions-cell">
+            <div class="row-actions">
             <!-- CREADO: Despachar -->
             <button 
-              *ngIf="item.status === 'CREADO'"
+              *ngIf="canManageStatus && item.status === 'CREADO'"
               (click)="openStatusModal(item.id, 'EN_TRANSITO')" 
               class="btn-action btn-dispatch">
               Despachar
             </button>
 
-            <!-- EN_TRANSITO: Entregar o Revertir -->
-            <div *ngIf="item.status === 'EN_TRANSITO'" class="btn-group">
+            <!-- EN_TRANSITO: Entregar -->
+            <div *ngIf="canManageStatus && item.status === 'EN_TRANSITO'">
               <button 
                 (click)="openStatusModal(item.id, 'ENTREGADO')" 
                 class="btn-action btn-deliver">
                 Entregar
-              </button>
-              <button 
-                (click)="openStatusModal(item.id, 'CREADO')" 
-                title="Regresar a bodega por equivocación"
-                class="btn-action btn-revert">
-                Revertir
               </button>
             </div>
 
@@ -143,11 +353,17 @@
             <span *ngIf="item.status === 'ENTREGADO'" class="completed-label">
               ✓ Concluido
             </span>
+            <span *ngIf="!canManageStatus && item.status !== 'ENTREGADO'" class="completed-label">
+              Solo consulta
+            </span>
+            <button (click)="openHistory(item.id, item.trackingCode)"
+              class="btn-action btn-history">Historial</button>
+            </div>
           </td>
         </tr>
 
         <tr *ngIf="filteredShipments.length === 0">
-          <td colspan="6" class="empty-cell">
+          <td colspan="10" class="empty-cell">
             <div class="empty-state">
               <p>No se encontraron encomiendas con los criterios seleccionados.</p>
             </div>
@@ -173,6 +389,39 @@
           class="btn-modal-confirm">
           {{ pendingAction?.confirmBtnText }}
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historial persistente de estados -->
+  <div *ngIf="isHistoryModalOpen" class="modal-backdrop" (click)="closeHistory()">
+    <div class="modal-dialog history-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header history-header">
+        <div>
+          <span class="form-badge">Trazabilidad</span>
+          <h3 class="modal-title">{{ selectedTrackingCode }}</h3>
+        </div>
+        <button type="button" (click)="closeHistory(); $event.stopPropagation()"
+          class="history-close" aria-label="Cerrar historial">×</button>
+      </div>
+
+      <p *ngIf="isLoadingHistory" class="history-loading">Consultando historial...</p>
+      <ol *ngIf="!isLoadingHistory" class="history-timeline">
+        <li *ngFor="let event of statusHistory">
+          <span class="history-dot"></span>
+          <div class="history-content">
+            <strong>{{ event.currentStatus }}</strong>
+            <span *ngIf="event.previousStatus">Desde {{ event.previousStatus }}</span>
+            <small>{{ event.changedAt | date:'dd/MM/yyyy HH:mm:ss' }}</small>
+            <small>Operador: {{ event.changedBy }}</small>
+          </div>
+        </li>
+      </ol>
+      <p *ngIf="!isLoadingHistory && statusHistory.length === 0" class="history-loading">
+        Este registro es anterior a la implementación del historial.
+      </p>
+      <div class="history-footer">
+        <button type="button" (click)="closeHistory()" class="btn-modal-cancel">Cerrar</button>
       </div>
     </div>
   </div>

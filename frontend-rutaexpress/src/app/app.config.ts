@@ -40,7 +40,8 @@ export function initializeMsal(msalService: MsalService) {
 }
 
 export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
-  const protectedResourceMap = new Map<string, Array<string>>();
+  const protectedResourceMap = new Map<string, Array<string> | null>();
+  protectedResourceMap.set(`${environment.apiConfig.uri}/public/*`, null);
   protectedResourceMap.set(environment.apiConfig.uri, environment.apiConfig.scopes);
 
   return {

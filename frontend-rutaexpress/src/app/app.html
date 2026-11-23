@@ -11,28 +11,55 @@
     </div>
 
     <nav class="nav-links">
-      <a 
+      <a
         routerLink="/" 
         routerLinkActive="active-link" 
         [routerLinkActiveOptions]="{ exact: true }" 
         class="nav-item">
         Inicio
       </a>
-      <a 
+      <a
+        routerLink="/tracking"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Seguimiento
+      </a>
+      <a
+        *ngIf="isLoggedIn && canAccessShipments"
         routerLink="/shipments" 
         routerLinkActive="active-link" 
         class="nav-item">
         Gestión de Envíos
+      </a>
+      <a
+        *ngIf="isLoggedIn && canAccessDashboard"
+        routerLink="/dashboard"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Dashboard
+      </a>
+      <a
+        *ngIf="isLoggedIn && canAccessDeliveries"
+        routerLink="/deliveries"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Mis Entregas
       </a>
     </nav>
 
     <div class="user-session">
       <div class="user-pill" *ngIf="userName">
         <span class="online-dot"></span>
-        <span class="user-name">{{ userName }}</span>
+        <span class="user-identity">
+          <span class="user-name">{{ userName }}</span>
+          <small *ngIf="profileName">{{ profileName }}</small>
+        </span>
       </div>
-      <button (click)="logout()" class="btn-logout">
+      <button type="button" *ngIf="isLoggedIn" (click)="logout()" class="btn-logout">
         Cerrar Sesión
+      </button>
+      <button type="button" *ngIf="!isLoggedIn" (click)="login()" class="btn-login">
+        Acceso operadores
       </button>
     </div>
   </div>

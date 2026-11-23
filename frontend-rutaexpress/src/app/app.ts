@@ -5,6 +5,8 @@ import { MsalService, MsalBroadcastService } from '@azure/msal-angular';
 import { AuthenticationResult, EventMessage, EventType, InteractionStatus } from '@azure/msal-browser';
 import { filter } from 'rxjs/operators';
 import { environment } from '../environments/environment';
+import { AuthService } from './services/auth.service';
+import { APPLICATION_ROLES } from './security/application-roles';
 
 @Component({
   selector: 'app-root',
@@ -17,9 +19,14 @@ export class AppComponent implements OnInit {
   private msalService = inject(MsalService);
   private msalBroadcastService = inject(MsalBroadcastService);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
 
   isLoggedIn = false;
   userName = '';
+  profileName = '';
+  canAccessShipments = false;
+  canAccessDeliveries = false;
+  canAccessDashboard = false;
 
   ngOnInit(): void {
     // 1. Escuchar cuando el estado de interacción vuelva a None para refrescar la cuenta
@@ -51,7 +58,7 @@ export class AppComponent implements OnInit {
       });
   }
 
-  checkLoginStatus(): void {
+  async checkLoginStatus(): Promise<void> {
     const accounts = this.msalService.instance.getAllAccounts();
     if (accounts.length > 0 && !this.msalService.instance.getActiveAccount()) {
       this.msalService.instance.setActiveAccount(accounts[0]);
@@ -60,6 +67,27 @@ export class AppComponent implements OnInit {
     const activeAccount = this.msalService.instance.getActiveAccount();
     this.isLoggedIn = !!activeAccount;
     this.userName = activeAccount?.name || activeAccount?.username || '';
+
+    if (this.isLoggedIn) {
+      const roles = await this.authService.refreshRoles();
+      this.canAccessShipments = roles.some((role) =>
+        role === APPLICATION_ROLES.admin || role === APPLICATION_ROLES.operator);
+      this.canAccessDeliveries = roles.includes(APPLICATION_ROLES.courier);
+      this.canAccessDashboard = roles.includes(APPLICATION_ROLES.admin);
+      this.profileName = roles.includes(APPLICATION_ROLES.admin)
+        ? 'Administrador'
+        : roles.includes(APPLICATION_ROLES.operator)
+          ? 'Operador'
+          : roles.includes(APPLICATION_ROLES.courier)
+            ? 'Repartidor'
+            : 'Sin perfil';
+    } else {
+      this.authService.clearRoles();
+      this.canAccessShipments = false;
+      this.canAccessDeliveries = false;
+      this.canAccessDashboard = false;
+      this.profileName = '';
+    }
     this.cdr.detectChanges();
   }
 
@@ -70,8 +98,9 @@ export class AppComponent implements OnInit {
   }
 
   logout(): void {
+    this.authService.clearRoles();
     this.msalService.logoutRedirect({
-      postLogoutRedirectUri: 'http://localhost:4200'
+      postLogoutRedirectUri: window.location.origin
     });
   }
 }

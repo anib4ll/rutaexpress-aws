@@ -26,6 +26,27 @@ spring:
         jdbc:
           batch_size: 20
           fetch_size: 20
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:rutaexpress}
+    password: ${RABBITMQ_PASSWORD:rutaexpress_local}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      fail-fast: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        spring.json.add.type.headers: false
   security:
     oauth2:
       resourceserver:
@@ -39,3 +60,24 @@ logging:
   level:
     org.springframework.security: INFO
     org.hibernate.SQL: DEBUG
+
+rutaexpress:
+  kafka:
+    topics:
+      shipment-events:
+        name: ${KAFKA_SHIPMENT_EVENTS_TOPIC:rutaexpress.shipments.events.v1}
+        partitions: ${KAFKA_SHIPMENT_EVENTS_PARTITIONS:3}
+        replicas: ${KAFKA_SHIPMENT_EVENTS_REPLICAS:2}
+        retention-ms: ${KAFKA_SHIPMENT_EVENTS_RETENTION_MS:604800000}
+        cleanup-policy: ${KAFKA_SHIPMENT_EVENTS_CLEANUP_POLICY:delete}
+        min-in-sync-replicas: ${KAFKA_SHIPMENT_EVENTS_MIN_ISR:1}
+      dead-letter:
+        name: ${KAFKA_SHIPMENT_EVENTS_DLT:rutaexpress.shipments.events.dlt.v1}
+        partitions: ${KAFKA_SHIPMENT_EVENTS_DLT_PARTITIONS:3}
+        replicas: ${KAFKA_SHIPMENT_EVENTS_DLT_REPLICAS:2}
+        retention-ms: ${KAFKA_SHIPMENT_EVENTS_DLT_RETENTION_MS:1209600000}
+        cleanup-policy: ${KAFKA_SHIPMENT_EVENTS_DLT_CLEANUP_POLICY:delete}
+        min-in-sync-replicas: ${KAFKA_SHIPMENT_EVENTS_DLT_MIN_ISR:1}
+
+geoapify:
+  api-key: ${GEOAPIFY_API_KEY:}
