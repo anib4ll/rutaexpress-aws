@@ -23,6 +23,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+import static cl.duoc.rutaexpress.bff.security.ApplicationRoles.ADMIN;
+import static cl.duoc.rutaexpress.bff.security.ApplicationRoles.OPERATOR;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -39,9 +42,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/public/shipments/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/shipments/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasRole("Shipment.Admin")
-                .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasRole("Shipment.Admin")
+                .requestMatchers(HttpMethod.GET, "/api/shipments/**").hasAnyRole(ADMIN, OPERATOR)
+                .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasAnyRole(ADMIN, OPERATOR)
+                .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasRole(ADMIN)
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

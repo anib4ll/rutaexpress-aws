@@ -1,0 +1,43 @@
+:host {
+  display: grid;
+  min-height: calc(100vh - 132px);
+  place-items: center;
+}
+
+.access-denied-card {
+  width: min(520px, 100%);
+  padding: 3rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, .1);
+}
+
+.access-code {
+  display: block;
+  color: #dc2626;
+  font-size: 3rem;
+  font-weight: 900;
+}
+
+h1 {
+  margin: .35rem 0 .75rem;
+  color: #0f172a;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+a {
+  display: inline-block;
+  padding: .75rem 1.2rem;
+  color: #fff;
+  background: #0284c7;
+  border-radius: 9px;
+  font-weight: 700;
+  text-decoration: none;
+}

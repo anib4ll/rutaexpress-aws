@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { environment } from '../../../environments/environment';
 import { CHILE_REGIONS } from '../../data/chile-locations';
+import { APPLICATION_ROLES } from '../../security/application-roles';
 
 interface AddressValidationResponse {
   valid: boolean;
@@ -67,6 +68,15 @@ export class ShipmentsComponent implements OnInit {
   weightKg: number | null = 1;
   serviceType: 'ESTANDAR' | 'EXPRESS' = 'ESTANDAR';
   isSubmitting = false;
+
+  get canManageStatus(): boolean {
+    return Array.isArray(this.idTokenClaims?.roles) &&
+      this.idTokenClaims.roles.includes(APPLICATION_ROLES.admin);
+  }
+
+  get profileLabel(): string {
+    return this.canManageStatus ? 'Administrador' : 'Operador';
+  }
 
   get estimatedSubtotal(): number {
     const basePrices: Record<string, number> = {
@@ -375,7 +385,7 @@ export class ShipmentsComponent implements OnInit {
       error: (err) => {
         this.isSubmitting = false;
         if (err.status === 403) {
-          this.errorMessage = 'Acceso denegado (403): Tu perfil de operador no cuenta con el rol Shipment.Admin para ingresar encomiendas.';
+          this.errorMessage = 'Acceso denegado (403): Tu perfil no cuenta con permisos para ingresar encomiendas.';
         } else {
           this.errorMessage = `Error al registrar envío (${err.status}).`;
         }

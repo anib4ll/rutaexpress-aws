@@ -7,7 +7,7 @@
     </div>
     <div class="user-chip">
       <span class="user-indicator"></span>
-      <span>{{ idTokenClaims?.preferred_username || 'Operador en Línea' }}</span>
+      <span>{{ idTokenClaims?.preferred_username || 'Personal en línea' }} · {{ profileLabel }}</span>
     </div>
   </header>
 
@@ -317,14 +317,14 @@
             <div class="row-actions">
             <!-- CREADO: Despachar -->
             <button 
-              *ngIf="item.status === 'CREADO'"
+              *ngIf="canManageStatus && item.status === 'CREADO'"
               (click)="openStatusModal(item.id, 'EN_TRANSITO')" 
               class="btn-action btn-dispatch">
               Despachar
             </button>
 
             <!-- EN_TRANSITO: Entregar -->
-            <div *ngIf="item.status === 'EN_TRANSITO'">
+            <div *ngIf="canManageStatus && item.status === 'EN_TRANSITO'">
               <button 
                 (click)="openStatusModal(item.id, 'ENTREGADO')" 
                 class="btn-action btn-deliver">
@@ -335,6 +335,9 @@
             <!-- ENTREGADO: Inmutable -->
             <span *ngIf="item.status === 'ENTREGADO'" class="completed-label">
               ✓ Concluido
+            </span>
+            <span *ngIf="!canManageStatus && item.status !== 'ENTREGADO'" class="completed-label">
+              Solo consulta
             </span>
             <button (click)="openHistory(item.id, item.trackingCode)"
               class="btn-action btn-history">Historial</button>

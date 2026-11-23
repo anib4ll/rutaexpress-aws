@@ -3,6 +3,9 @@ import { MsalGuard } from '@azure/msal-angular';
 import { ShipmentsComponent } from './pages/shipments/shipments';
 import { HomeComponent } from './pages/home/home';
 import { TrackingComponent } from './pages/tracking/tracking';
+import { AccessDeniedComponent } from './pages/access-denied/access-denied';
+import { roleGuard } from './security/role.guard';
+import { APPLICATION_ROLES } from './security/application-roles';
 
 export const routes: Routes = [
   {
@@ -17,7 +20,14 @@ export const routes: Routes = [
   {
     path: 'shipments',
     component: ShipmentsComponent,
-    canActivate: [MsalGuard]
+    canActivate: [MsalGuard, roleGuard],
+    data: {
+      roles: [APPLICATION_ROLES.admin, APPLICATION_ROLES.operator]
+    }
+  },
+  {
+    path: 'access-denied',
+    component: AccessDeniedComponent
   },
   {
     path: '**',

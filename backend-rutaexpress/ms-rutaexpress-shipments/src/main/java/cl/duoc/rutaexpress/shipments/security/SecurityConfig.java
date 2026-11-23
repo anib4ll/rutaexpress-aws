@@ -20,6 +20,9 @@ import org.springframework.security.web.SecurityFilterChain;
 
 import java.util.List;
 
+import static cl.duoc.rutaexpress.shipments.security.ApplicationRoles.ADMIN;
+import static cl.duoc.rutaexpress.shipments.security.ApplicationRoles.OPERATOR;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -35,9 +38,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/public/shipments/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/shipments/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasAnyRole("Shipment.Admin", "Admin")
-                .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasAnyRole("Shipment.Admin", "Admin")
+                .requestMatchers(HttpMethod.GET, "/api/shipments/**").hasAnyRole(ADMIN, OPERATOR)
+                .requestMatchers(HttpMethod.POST, "/api/shipments/**").hasAnyRole(ADMIN, OPERATOR)
+                .requestMatchers(HttpMethod.PATCH, "/api/shipments/**").hasRole(ADMIN)
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

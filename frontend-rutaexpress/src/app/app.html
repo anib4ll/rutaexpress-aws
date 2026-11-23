@@ -25,7 +25,7 @@
         Seguimiento
       </a>
       <a
-        *ngIf="isLoggedIn"
+        *ngIf="isLoggedIn && canAccessShipments"
         routerLink="/shipments" 
         routerLinkActive="active-link" 
         class="nav-item">
@@ -36,7 +36,10 @@
     <div class="user-session">
       <div class="user-pill" *ngIf="userName">
         <span class="online-dot"></span>
-        <span class="user-name">{{ userName }}</span>
+        <span class="user-identity">
+          <span class="user-name">{{ userName }}</span>
+          <small *ngIf="profileName">{{ profileName }}</small>
+        </span>
       </div>
       <button type="button" *ngIf="isLoggedIn" (click)="logout()" class="btn-logout">
         Cerrar Sesión

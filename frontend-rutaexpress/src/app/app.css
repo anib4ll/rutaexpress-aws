@@ -103,6 +103,20 @@
   font-weight: 600;
 }
 
+.user-identity {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.user-identity small {
+  color: #7dd3fc;
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
 .btn-logout {
   background: #ef4444;
   color: white;
