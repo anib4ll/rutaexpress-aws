@@ -27,6 +27,7 @@ spring:
           batch_size: 20
           fetch_size: 20
   rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:rutaexpress}

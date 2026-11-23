@@ -13,6 +13,7 @@ spring:
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
   rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:rutaexpress}
