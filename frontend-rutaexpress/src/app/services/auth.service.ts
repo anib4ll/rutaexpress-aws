@@ -41,15 +41,7 @@ export class AuthService {
   }
 
   async refreshRoles(): Promise<ApplicationRole[]> {
-    let account = this.msalService.instance.getActiveAccount();
-    if (!account) {
-      const accounts = this.msalService.instance.getAllAccounts();
-      account = accounts[0] ?? null;
-      if (account) {
-        this.msalService.instance.setActiveAccount(account);
-      }
-    }
-
+    const account = this.getOrActivateAccount();
     if (!account) {
       this.roles = [];
       return [];
@@ -58,17 +50,43 @@ export class AuthService {
     const idTokenRoles = this.normalizeRoles((account.idTokenClaims as any)?.roles);
 
     try {
-      const response = await this.msalService.instance.acquireTokenSilent({
-        account,
-        scopes: environment.apiConfig.scopes
-      });
-      const accessTokenRoles = this.normalizeRoles(this.parseJwt(response.accessToken)?.roles);
+      const accessToken = await this.getAccessToken();
+      const accessTokenRoles = this.normalizeRoles(this.parseJwt(accessToken ?? '')?.roles);
       this.roles = accessTokenRoles.length > 0 ? accessTokenRoles : idTokenRoles;
     } catch {
       this.roles = idTokenRoles;
     }
 
     return [...this.roles];
+  }
+
+  async getAccessToken(): Promise<string | null> {
+    const account = this.getOrActivateAccount();
+    if (!account) {
+      return null;
+    }
+
+    try {
+      const response = await this.msalService.instance.acquireTokenSilent({
+        account,
+        scopes: environment.apiConfig.scopes
+      });
+      return response.accessToken;
+    } catch {
+      return null;
+    }
+  }
+
+  private getOrActivateAccount() {
+    let account = this.msalService.instance.getActiveAccount();
+    if (!account) {
+      const accounts = this.msalService.instance.getAllAccounts();
+      account = accounts[0] ?? null;
+      if (account) {
+        this.msalService.instance.setActiveAccount(account);
+      }
+    }
+    return account;
   }
 
   clearRoles(): void {

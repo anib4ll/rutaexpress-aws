@@ -94,6 +94,53 @@ public class ShipmentController {
         return cleanResponse(upstream);
     }
 
+    @PatchMapping("/{id}/courier")
+    public ResponseEntity<String> assignCourier(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+            @RequestBody String assignmentPayload) {
+
+        ResponseEntity<String> upstream = restClient.patch()
+                .uri("/{id}/courier", id)
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(assignmentPayload)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
+    @GetMapping("/deliveries/me")
+    public ResponseEntity<String> getMyDeliveries(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
+
+        ResponseEntity<String> upstream = restClient.get()
+                .uri("/deliveries/me")
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
+    @PatchMapping("/deliveries/{id}/status")
+    public ResponseEntity<String> updateMyDeliveryStatus(
+            @PathVariable Long id,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+            @RequestBody String statusPayload) {
+
+        ResponseEntity<String> upstream = restClient.patch()
+                .uri("/deliveries/{id}/status", id)
+                .header(HttpHeaders.AUTHORIZATION, authHeader)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(statusPayload)
+                .retrieve()
+                .toEntity(String.class);
+
+        return cleanResponse(upstream);
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<String> updateStatus(
             @PathVariable Long id,

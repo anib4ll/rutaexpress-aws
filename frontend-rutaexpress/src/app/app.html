@@ -31,6 +31,13 @@
         class="nav-item">
         Gestión de Envíos
       </a>
+      <a
+        *ngIf="isLoggedIn && canAccessDeliveries"
+        routerLink="/deliveries"
+        routerLinkActive="active-link"
+        class="nav-item">
+        Mis Entregas
+      </a>
     </nav>
 
     <div class="user-session">

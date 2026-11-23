@@ -3,6 +3,7 @@ package cl.duoc.rutaexpress.shipments.controller;
 import cl.duoc.rutaexpress.shipments.dto.CreateShipmentRequest;
 import cl.duoc.rutaexpress.shipments.dto.AddressValidationRequest;
 import cl.duoc.rutaexpress.shipments.dto.AddressValidationResult;
+import cl.duoc.rutaexpress.shipments.dto.AssignCourierRequest;
 import cl.duoc.rutaexpress.shipments.model.Shipment;
 import cl.duoc.rutaexpress.shipments.model.ShipmentStatusHistory;
 import cl.duoc.rutaexpress.shipments.messaging.ShipmentEventPublisher;
@@ -22,6 +23,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/shipments")
@@ -161,6 +163,68 @@ public class ShipmentController {
         return ResponseEntity.ok(historyRepository.findByShipmentIdOrderByChangedAtAsc(id));
     }
 
+    @PatchMapping("/{id}/courier")
+    @Transactional
+    public ResponseEntity<?> assignCourier(
+            @PathVariable Long id,
+            @Valid @RequestBody AssignCourierRequest request) {
+
+        Shipment shipment = shipmentRepository.findById(id).orElse(null);
+        if (shipment == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!"CREADO".equals(shipment.getStatus())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "El repartidor solo puede asignarse mientras el envio esta en bodega"
+            ));
+        }
+
+        shipment.setAssignedCourierEmail(request.courierEmail().trim().toLowerCase());
+        shipment.setCourierAssignedAt(LocalDateTime.now());
+        return ResponseEntity.ok(shipmentRepository.save(shipment));
+    }
+
+    @GetMapping("/deliveries/me")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyDeliveries(@AuthenticationPrincipal Jwt jwt) {
+        String courierEmail = principalEmail(jwt);
+        if (courierEmail == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                    "error", "El token no contiene un correo de usuario"
+            ));
+        }
+        return ResponseEntity.ok(
+                shipmentRepository.findByAssignedCourierEmailIgnoreCaseOrderByCreatedAtDesc(courierEmail));
+    }
+
+    @PatchMapping("/deliveries/{id}/status")
+    @Transactional
+    public ResponseEntity<?> updateMyDeliveryStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String courierEmail = principalEmail(jwt);
+        if (courierEmail == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                    "error", "El token no contiene un correo de usuario"
+            ));
+        }
+
+        Shipment shipment = shipmentRepository.findById(id).orElse(null);
+        if (shipment == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (shipment.getAssignedCourierEmail() == null ||
+                !shipment.getAssignedCourierEmail().equalsIgnoreCase(courierEmail)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "error", "La encomienda no esta asignada al repartidor autenticado"
+            ));
+        }
+
+        return advanceStatus(shipment, body.get("status"), courierEmail);
+    }
+
     @PatchMapping("/{id}/status")
     @Transactional
     public ResponseEntity<?> updateShipmentStatus(
@@ -168,27 +232,30 @@ public class ShipmentController {
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String newStatus = body.get("status");
-
-        if (newStatus == null || newStatus.isBlank()) {
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "error",
-                            "El campo 'status' es obligatorio."
-                    )
-            );
-        }
-
-        newStatus = newStatus.toUpperCase();
-        if (!List.of("CREADO", "EN_TRANSITO", "ENTREGADO").contains(newStatus)) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("error", "Estado no permitido. Use CREADO, EN_TRANSITO o ENTREGADO.")
-            );
-        }
-
         Shipment shipment = shipmentRepository.findById(id).orElse(null);
         if (shipment == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        return advanceStatus(shipment, body.get("status"), principalEmail(jwt));
+    }
+
+    private ResponseEntity<?> advanceStatus(
+            Shipment shipment,
+            String requestedStatus,
+            String changedBy) {
+
+        if (requestedStatus == null || requestedStatus.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "El campo 'status' es obligatorio."
+            ));
+        }
+
+        String newStatus = requestedStatus.toUpperCase();
+        if (!List.of("EN_TRANSITO", "ENTREGADO").contains(newStatus)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Estado no permitido. Use EN_TRANSITO o ENTREGADO."
+            ));
         }
 
         String previousStatus = shipment.getStatus();
@@ -208,15 +275,29 @@ public class ShipmentController {
         }
 
         shipment.setStatus(newStatus);
+        if ("ENTREGADO".equals(newStatus)) {
+            shipment.setDeliveredAt(LocalDateTime.now());
+        }
         Shipment updated = shipmentRepository.save(shipment);
-        String changedBy = jwt != null && jwt.getClaimAsString("preferred_username") != null
-                ? jwt.getClaimAsString("preferred_username")
-                : "usuario@rutaexpress.cl";
+        String actor = changedBy != null ? changedBy : "usuario@rutaexpress.cl";
         historyRepository.save(new ShipmentStatusHistory(
                 updated.getId(), updated.getTrackingCode(), previousStatus,
-                newStatus, changedBy));
+                newStatus, actor));
         eventPublisher.publishStatusChanged(updated, previousStatus);
 
         return ResponseEntity.ok(updated);
+    }
+
+    private String principalEmail(Jwt jwt) {
+        if (jwt == null) {
+            return null;
+        }
+        for (String claim : List.of("preferred_username", "upn", "email")) {
+            String value = jwt.getClaimAsString(claim);
+            if (value != null && !value.isBlank()) {
+                return value.trim().toLowerCase();
+            }
+        }
+        return null;
     }
 }

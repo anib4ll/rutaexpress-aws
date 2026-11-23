@@ -75,6 +75,15 @@ public class Shipment {
     @Column(name = "TOTAL_PRICE", precision = 12, scale = 0)
     private BigDecimal totalPrice;
 
+    @Column(name = "ASSIGNED_COURIER_EMAIL", length = 150)
+    private String assignedCourierEmail;
+
+    @Column(name = "COURIER_ASSIGNED_AT")
+    private LocalDateTime courierAssignedAt;
+
+    @Column(name = "DELIVERED_AT")
+    private LocalDateTime deliveredAt;
+
     @Column(name = "CREATED_AT", nullable = false)
     private LocalDateTime createdAt;
 
@@ -163,6 +172,15 @@ public class Shipment {
 
     public BigDecimal getTotalPrice() { return totalPrice; }
     public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
+
+    public String getAssignedCourierEmail() { return assignedCourierEmail; }
+    public void setAssignedCourierEmail(String assignedCourierEmail) { this.assignedCourierEmail = assignedCourierEmail; }
+
+    public LocalDateTime getCourierAssignedAt() { return courierAssignedAt; }
+    public void setCourierAssignedAt(LocalDateTime courierAssignedAt) { this.courierAssignedAt = courierAssignedAt; }
+
+    public LocalDateTime getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(LocalDateTime deliveredAt) { this.deliveredAt = deliveredAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

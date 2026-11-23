@@ -48,6 +48,8 @@ export class ShipmentsComponent implements OnInit {
 
   idTokenClaims: any = null;
   shipmentsData: any[] = [];
+  courierEmails: Record<number, string> = {};
+  assigningCourierId: number | null = null;
   errorMessage = '';
   newDescription = '';
   recipientName = '';
@@ -389,6 +391,50 @@ export class ShipmentsComponent implements OnInit {
         } else {
           this.errorMessage = `Error al registrar envío (${err.status}).`;
         }
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  async assignCourier(item: any): Promise<void> {
+    if (!this.canManageStatus || this.assigningCourierId !== null) return;
+
+    const courierEmail = (this.courierEmails[item.id] || item.assignedCourierEmail || '')
+      .trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courierEmail)) {
+      this.errorMessage = 'Ingresa el correo válido de una cuenta con perfil Repartidor.';
+      return;
+    }
+
+    const token = await this.getValidAccessToken();
+    if (!token) {
+      this.errorMessage = 'Sin credenciales válidas para asignar el repartidor.';
+      return;
+    }
+
+    this.assigningCourierId = item.id;
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': 'true'
+    });
+
+    this.http.patch<any>(
+      `${environment.apiConfig.uri}/shipments/${item.id}/courier`,
+      { courierEmail },
+      { headers }
+    ).subscribe({
+      next: (updated) => {
+        this.shipmentsData = this.shipmentsData.map((shipment) =>
+          shipment.id === updated.id ? updated : shipment);
+        this.courierEmails[item.id] = updated.assignedCourierEmail;
+        this.assigningCourierId = null;
+        this.errorMessage = '';
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        this.assigningCourierId = null;
+        this.errorMessage = error.error?.error ?? `No fue posible asignar el repartidor (${error.status}).`;
         this.cdr.detectChanges();
       }
     });

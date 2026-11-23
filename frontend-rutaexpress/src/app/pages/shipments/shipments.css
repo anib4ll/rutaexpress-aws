@@ -818,6 +818,55 @@
   display: block;
 }
 
+.courier-cell {
+  min-width: 230px;
+}
+
+.courier-cell > strong {
+  display: block;
+  margin-bottom: 7px;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+.courier-unassigned {
+  display: block;
+  margin-bottom: 7px;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.courier-assignment {
+  display: grid;
+  gap: 6px;
+}
+
+.courier-assignment input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font-size: 0.76rem;
+}
+
+.btn-assign-courier {
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: #fff;
+  background: #0369a1;
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.btn-assign-courier:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .sender-cell small {
   margin-top: 3px;
   color: #64748b;

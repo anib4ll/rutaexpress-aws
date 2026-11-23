@@ -281,6 +281,7 @@
           <th>Destinatario</th>
           <th style="width: 120px;">Ingreso</th>
           <th style="width: 115px;">Tarifa</th>
+          <th style="width: 230px;">Repartidor asignado</th>
           <th style="width: 180px; text-align: center;">Acciones Operativas</th>
         </tr>
       </thead>
@@ -312,6 +313,22 @@
             <strong *ngIf="item.totalPrice != null">{{ item.totalPrice | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong>
             <small *ngIf="item.serviceType">{{ item.serviceType }}</small>
             <span *ngIf="item.totalPrice == null">—</span>
+          </td>
+          <td class="courier-cell">
+            <strong *ngIf="item.assignedCourierEmail">{{ item.assignedCourierEmail }}</strong>
+            <span *ngIf="!item.assignedCourierEmail" class="courier-unassigned">Sin asignar</span>
+            <div *ngIf="canManageStatus && item.status === 'CREADO'" class="courier-assignment">
+              <input
+                type="email"
+                [(ngModel)]="courierEmails[item.id]"
+                [placeholder]="item.assignedCourierEmail || 'repartidor@empresa.cl'"
+                aria-label="Correo del repartidor">
+              <button type="button" class="btn-assign-courier"
+                (click)="assignCourier(item)"
+                [disabled]="assigningCourierId !== null">
+                {{ assigningCourierId === item.id ? 'Asignando...' : (item.assignedCourierEmail ? 'Reasignar' : 'Asignar') }}
+              </button>
+            </div>
           </td>
           <td class="actions-cell">
             <div class="row-actions">
@@ -346,7 +363,7 @@
         </tr>
 
         <tr *ngIf="filteredShipments.length === 0">
-          <td colspan="9" class="empty-cell">
+          <td colspan="10" class="empty-cell">
             <div class="empty-state">
               <p>No se encontraron encomiendas con los criterios seleccionados.</p>
             </div>
